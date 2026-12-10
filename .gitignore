@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+data/ras2026/
+results/
+experiments/*.json
+experiments/*.csv
+paper/build/*.pdf
+paper/build/*.tex
+paper/build/*.docx
+paper/build/*.aux
+paper/build/*.log
+paper/build/
+paper/archive/
+docs/SOP_Chapter3_Rail_v1.pdf
+docs/SOP_Chapter3_Rail_v2.pdf
+teaching/chapter/SOP_Chapter3_Rail_v1.pdf
+teaching/chapter/SOP_Chapter3_Rail_v2.pdf

@@ -1,0 +1,14 @@
+\begin{table}[htbp]
+\caption{The joint minimization by HiGHS on three larger cuts of the RAS 2026 data at normal demand: the share of the LP gap that each bound closes. Where HiGHS stops on the whole 0-1 program, the gap is measured to its incumbent and its own dual bound is given for comparison. Limits: 900~s per run, 3{,}000~s for the national instance.}
+\label{tab:raslarge}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.1cm}rrr*{4}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Region & Car flows & Linking rows & LP gap (\%) & HiGHS, whole 0-1 & At $1.01\rstar$ & At $0.5\rstar$ & At $0.1\rstar$\\
+\midrule
+East (Southeast and Northeast) & 332 & 8{,}229 & 1.07 & optimal, 4.0~s & 100.0\%, certificate, 149~s & 100.0\%, certificate, 320~s & 70.0\%, stopped at 900~s\\
+East and Central & 1{,}096 & 43{,}077 & 0.71 & 88.2\%, stopped at 900~s & 76.1\%, stopped at 900~s & 76.1\%, stopped at 900~s & 6.6\%, stopped at 904~s\\
+National & 1{,}519 & 69{,}023 & 0.90 & 81.6\%, stopped at 3{,}000~s & 72.0\%, stopped at 3{,}000~s & 71.8\%, stopped at 3{,}000~s & not run\\
+\bottomrule
+\end{tabularx}
+\end{table}

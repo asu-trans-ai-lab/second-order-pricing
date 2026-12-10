@@ -1,0 +1,293 @@
+{
+ "paths": [
+  {
+   "flow": 1,
+   "cars": 2,
+   "path": "O-A",
+   "blocks": "OA",
+   "cost": 2
+  },
+  {
+   "flow": 2,
+   "cars": 1,
+   "path": "O-A-B",
+   "blocks": "OA AB",
+   "cost": 2
+  },
+  {
+   "flow": 2,
+   "cars": 1,
+   "path": "O-B",
+   "blocks": "OB",
+   "cost": 1
+  },
+  {
+   "flow": 3,
+   "cars": 3,
+   "path": "O-A-B-C",
+   "blocks": "OA AB BC",
+   "cost": 9
+  },
+  {
+   "flow": 3,
+   "cars": 3,
+   "path": "O-B-C",
+   "blocks": "OB BC",
+   "cost": 6
+  },
+  {
+   "flow": 3,
+   "cars": 3,
+   "path": "O-C",
+   "blocks": "OC",
+   "cost": 3
+  },
+  {
+   "flow": 4,
+   "cars": 4,
+   "path": "O-A-B-D",
+   "blocks": "OA AB BD",
+   "cost": 12
+  },
+  {
+   "flow": 4,
+   "cars": 4,
+   "path": "O-B-D",
+   "blocks": "OB BD",
+   "cost": 8
+  },
+  {
+   "flow": 4,
+   "cars": 4,
+   "path": "O-D",
+   "blocks": "OD",
+   "cost": 4
+  }
+ ],
+ "yard_columns": {
+  "O": [
+   "none",
+   "OA",
+   "OB",
+   "OC",
+   "OD",
+   "OA+OB",
+   "OA+OC",
+   "OA+OD",
+   "OB+OC",
+   "OB+OD",
+   "OC+OD"
+  ],
+  "A": [
+   "none",
+   "AB"
+  ],
+  "B": [
+   "none",
+   "BC",
+   "BD"
+  ]
+ },
+ "best_by_second_block": {
+  "OC": 19,
+  "OD": 17
+ },
+ "z_ip": 17,
+ "plan17": {
+  "paths": {
+   "1": "OA",
+   "2": "OAB",
+   "3": "OABC",
+   "4": "OD"
+  },
+  "yards": {
+   "O": [
+    "OA",
+    "OD"
+   ],
+   "A": [
+    "AB"
+   ],
+   "B": [
+    "BC"
+   ]
+  }
+ },
+ "z_lp_summed": 10,
+ "lp_yard_O": {
+  "OC": "1/2",
+  "OA+OD": "1/4",
+  "OB+OD": "1/4"
+ },
+ "built_frac": {
+  "OA": "1/4",
+  "OB": "1/4",
+  "OC": "1/2",
+  "OD": "1/2"
+ },
+ "mu_per_flow": {
+  "1:OA": 6,
+  "2:OB": 1,
+  "3:OB": 3,
+  "3:OC": 6,
+  "4:OB": 2,
+  "4:OD": 6
+ },
+ "priced_paths": {
+  "1:OA": 8,
+  "2:OAB": 2,
+  "2:OB": 2,
+  "3:OABC": 9,
+  "3:OBC": 9,
+  "3:OC": 9,
+  "4:OABD": 12,
+  "4:OBD": 10,
+  "4:OD": 10
+ },
+ "credit": {
+  "OA": 6,
+  "OB": 6,
+  "OC": 6,
+  "OD": 6
+ },
+ "z_lp_per_flow": 17,
+ "envelope": {
+  "0": 17,
+  "1": 11,
+  "2": 10,
+  "3": 10,
+  "4": 10,
+  "5": 11,
+  "6": 11,
+  "7": 11,
+  "8": 14,
+  "9": 17,
+  "10": 17,
+  "11": 17,
+  "12": 17,
+  "13": 17,
+  "14": 17,
+  "15": 17,
+  "16": 21,
+  "17": 25,
+  "18": 25,
+  "26": 25,
+  "27": 25
+ },
+ "z_au": {
+  "0": 10,
+  "1": 12,
+  "2": 13,
+  "3": 14,
+  "4": 15,
+  "5": 16,
+  "6": 17,
+  "7": 17,
+  "8": 17
+ },
+ "z_au_argmin_s2": {
+  "0": 2,
+  "1": 1,
+  "2": 1,
+  "3": 1,
+  "4": 1,
+  "5": 1,
+  "6": 0,
+  "7": 0,
+  "8": 0
+ },
+ "rho_star": 7,
+ "rho_min": 6,
+ "one_step": {
+  "yards": {
+   "O": [
+    "OA",
+    "OC"
+   ],
+   "A": [
+    "AB"
+   ],
+   "B": []
+  },
+  "paths": {
+   "1": "OA",
+   "2": "OAB",
+   "3": "OC",
+   "4": "OD"
+  },
+  "residual": {
+   "OD": 1
+  },
+  "cost": 11
+ },
+ "dp_trace": [
+  {
+   "subunit": "O",
+   "columns": 11,
+   "states": 11
+  },
+  {
+   "subunit": "A",
+   "columns": 2,
+   "states": 22
+  },
+  {
+   "subunit": "B",
+   "columns": 3,
+   "states": 66
+  },
+  {
+   "subunit": "1",
+   "columns": 1,
+   "states": 66
+  },
+  {
+   "subunit": "2",
+   "columns": 2,
+   "states": 132
+  },
+  {
+   "subunit": "3",
+   "columns": 3,
+   "states": 330
+  },
+  {
+   "subunit": "4",
+   "columns": 3,
+   "states": 792
+  }
+ ],
+ "dp_rho": 7,
+ "dp_trace_merged": [
+  {
+   "subunit": "O",
+   "states": 11
+  },
+  {
+   "subunit": "A",
+   "states": 22
+  },
+  {
+   "subunit": "B",
+   "states": 66
+  },
+  {
+   "subunit": "1",
+   "states": 66
+  },
+  {
+   "subunit": "2",
+   "states": 129
+  },
+  {
+   "subunit": "3",
+   "states": 315
+  },
+  {
+   "subunit": "4",
+   "states": 738
+  }
+ ],
+ "z_ip_cap3": 11,
+ "z_ip_cap1": null
+}

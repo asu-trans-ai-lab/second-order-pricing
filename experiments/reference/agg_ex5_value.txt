@@ -1,0 +1,19 @@
+z = 513,508.2, v = 556,000, gap = 42,491.8; mu > 0 on rows ['f:ab:ab', 'f:ac:ac', 'f:ad:ac', 'min:ac', 'f:ad:ad', 'min:ad', 'f:ac:bc', 'f:bc:bc', 'min:bc', 'f:ad:bd', 'f:bd:bd', 'f:cd:cd', 'min:cd']
+rho = 1.01 rho*
+  eps =    0 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps = 0.01 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps = 0.05 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps =  0.1 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps = 0.25 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps =  0.5 gap: states 37,886 | bound 556,000.0 (100.0%) | U 556,000.0 (feasible)
+  eps =  1.0 gap: states 33,430 | bound 538,011.0 ( 57.7%) | U 556,000.0 (feasible)
+  eps =  2.0 gap: states  8,105 | bound 513,508.2 (  0.0%) | U 690,247.3
+rho = 0.5 rho*
+  eps =    0 gap: states 37,886 | bound 551,089.3 ( 88.4%) | U 551,089.3
+  eps = 0.01 gap: states 37,886 | bound 551,089.3 ( 88.4%) | U 551,089.3
+  eps = 0.05 gap: states 37,886 | bound 551,089.3 ( 88.4%) | U 551,089.3
+  eps =  0.1 gap: states 37,886 | bound 551,089.3 ( 88.4%) | U 551,089.3
+  eps = 0.25 gap: states 37,886 | bound 551,089.3 ( 88.4%) | U 551,089.3
+  eps =  0.5 gap: states 12,683 | bound 513,508.2 (  0.0%) | U 573,989.0
+  eps =  1.0 gap: states 10,415 | bound 513,508.2 (  0.0%) | U 619,737.6
+  eps =  2.0 gap: states  7,916 | bound 513,508.2 (  0.0%) | U 625,234.9

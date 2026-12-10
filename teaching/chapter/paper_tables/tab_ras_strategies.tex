@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\caption{Four ways to set the penalty on the Southeast region: the joint minimizations needed until the bound reaches $\zIP$ with a certificate, and their total seconds. The threshold uses the optimum, or an incumbent 1\% above it in the two rows that say so; the last row gives HiGHS on the whole 0-1 program, for comparison.}
+\label{tab:rasstrat}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Penalty & 0.5$\times$ & 1.0$\times$ & 2.0$\times$\\
+\midrule
+One joint minimization at $\rstar$ & 1 (3.1~s) & 1 (1.4~s) & 1 (0.3~s)\\
+Raise: 1, 10, 25, 50\% of $\rstar$ & 4 (97.3~s) & 4 (13.3~s) & 1 (1.9~s)\\
+Double from 1\% of $\rstar$ & 6 (217.3~s) & 6 (30.8~s) & 1 (1.7~s)\\
+Fixed 10\% of $\rstar$, multipliers updated & not in 6 (210.6~s) & not in 6 (48.4~s) & 1 (0.5~s)\\
+One joint minimization at $\rstar$, incumbent $1.01\zIP$ & 1 (2.5~s) & 1 (0.6~s) & 1 (0.1~s)\\
+Raise: 1, 10, 25, 50\% of $\rstar$, incumbent $1.01\zIP$ & 3 (85.5~s) & 3 (12.0~s) & 1 (1.0~s)\\
+\addlinespace
+HiGHS on the whole 0-1 program & 3.15~s & 0.25~s & 0.04~s\\
+\bottomrule
+\end{tabular}
+\end{table}

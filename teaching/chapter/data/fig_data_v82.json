@@ -1,0 +1,755 @@
+{
+ "classic": [
+  {
+   "name": "Two vehicles",
+   "gap": 0.0,
+   "stall_star": null,
+   "stall16": 17
+  },
+  {
+   "name": "VRPTW, 4 customers",
+   "gap": 11.4865,
+   "stall_star": 6,
+   "stall16": 39
+  },
+  {
+   "name": "Pickup and delivery",
+   "gap": 10.8108,
+   "stall_star": 0,
+   "stall16": 19
+  },
+  {
+   "name": "Periodic timetabling, node-based",
+   "gap": 50.0,
+   "stall_star": 0,
+   "stall16": 32
+  },
+  {
+   "name": "Periodic timetabling, path-based",
+   "gap": 0.0,
+   "stall_star": null,
+   "stall16": 35
+  },
+  {
+   "name": "Locomotive assignment",
+   "gap": 0.0,
+   "stall_star": null,
+   "stall16": 2
+  },
+  {
+   "name": "Service network design",
+   "gap": 11.5385,
+   "stall_star": 0,
+   "stall16": 20
+  }
+ ],
+ "groups": {
+  "Example 5": {
+   "k-exchange, k = 1": 10,
+   "k-exchange, k = 2": 20,
+   "k-exchange, k = 3": 30,
+   "k-exchange, k = 4": 68,
+   "team by team: by yard {a,ab,ac,ad} {b,bc,bd} {c,cd}": 42,
+   "team by team: {a,ab,ac} + the six of Figure 4": 92,
+   "team by team: commodities | yards": 8
+  },
+  "Example 4": {
+   "k-exchange, k = 1": 2,
+   "k-exchange, k = 2": 8,
+   "k-exchange, k = 3": 48,
+   "k-exchange, k = 4": 100,
+   "team by team: by yard {O,k1,k4} {A,k2} {B,k3}": 8,
+   "team by team: commodities | yards": 2
+  }
+ },
+ "closed": {
+  "Solomon R102": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    24.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R106": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R108": [
+   [
+    0.01,
+    2.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R110": [
+   [
+    0.01,
+    2.0
+   ],
+   [
+    0.1,
+    20.0
+   ],
+   [
+    0.25,
+    50.0
+   ],
+   [
+    0.5,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R111": [
+   [
+    0.01,
+    2.0
+   ],
+   [
+    0.1,
+    20.0
+   ],
+   [
+    0.25,
+    37.0
+   ],
+   [
+    0.5,
+    62.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R112": [
+   [
+    0.01,
+    2.0
+   ],
+   [
+    0.1,
+    20.0
+   ],
+   [
+    0.25,
+    50.0
+   ],
+   [
+    0.5,
+    87.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R201": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R204": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R205": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R206": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R207": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R209": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    10.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    50.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon R210": [
+   [
+    0.01,
+    1.0
+   ],
+   [
+    0.1,
+    11.0
+   ],
+   [
+    0.25,
+    25.0
+   ],
+   [
+    0.5,
+    51.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "Solomon RC101": [
+   [
+    0.01,
+    2.0
+   ],
+   [
+    0.1,
+    20.0
+   ],
+   [
+    0.25,
+    50.0
+   ],
+   [
+    0.5,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Alabama and Georgia": [
+   [
+    0.01,
+    49.40330039391482
+   ],
+   [
+    0.1,
+    58.403300393914854
+   ],
+   [
+    0.25,
+    73.40330039391466
+   ],
+   [
+    0.5,
+    98.40330039391485
+   ],
+   [
+    0.5159669844433665,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Georgia and NE Florida": [
+   [
+    0.01,
+    94.47804757757557
+   ],
+   [
+    0.03760973084717988,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Southeast 0.5x": [
+   [
+    0.01,
+    25.625632410769278
+   ],
+   [
+    0.1,
+    63.163284402408394
+   ],
+   [
+    0.25,
+    93.16328440240802
+   ],
+   [
+    0.5,
+    100.0
+   ],
+   [
+    0.75,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Southeast 1.0x": [
+   [
+    0.01,
+    43.95506911546412
+   ],
+   [
+    0.1,
+    70.82501650783463
+   ],
+   [
+    0.25,
+    92.59727055075125
+   ],
+   [
+    0.5,
+    100.0
+   ],
+   [
+    0.75,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Southeast 2.0x": [
+   [
+    0.01,
+    100.0
+   ],
+   [
+    0.1,
+    100.0
+   ],
+   [
+    0.25,
+    100.0
+   ],
+   [
+    0.5,
+    100.0
+   ],
+   [
+    0.75,
+    100.0
+   ],
+   [
+    1.0,
+    100.0
+   ]
+  ],
+  "RAS Northeast": [
+   [
+    0.1,
+    84
+   ],
+   [
+    0.25,
+    99
+   ],
+   [
+    0.5,
+    100
+   ],
+   [
+    0.75,
+    100
+   ],
+   [
+    1.0,
+    100
+   ]
+  ]
+ },
+ "nodes_root": [
+  {
+   "name": "Example 1",
+   "lp": 5,
+   "au": 1
+  },
+  {
+   "name": "Example 2",
+   "lp": 27,
+   "au": 1
+  },
+  {
+   "name": "Example 3",
+   "lp": 4,
+   "au": 1
+  },
+  {
+   "name": "Example 4",
+   "lp": 19,
+   "au": 1
+  },
+  {
+   "name": "Example 5, normal demand",
+   "lp": 3,
+   "au": 1
+  },
+  {
+   "name": "Example 5, double demand",
+   "lp": 33,
+   "au": 1
+  },
+  {
+   "name": "Example 6",
+   "lp": 2387,
+   "au": 1
+  },
+  {
+   "name": "VRPTW, 4 customers",
+   "lp": 69,
+   "au": 1
+  },
+  {
+   "name": "Pickup and delivery",
+   "lp": 7,
+   "au": 1
+  }
+ ],
+ "nodes_tree": [
+  {
+   "name": "VRPTW, 4 customers",
+   "lp": 69,
+   "au": 21,
+   "done": true
+  },
+  {
+   "name": "Pickup and delivery",
+   "lp": 7,
+   "au": 5,
+   "done": true
+  },
+  {
+   "name": "GAP, 25 instances",
+   "lp": 88,
+   "au": 41,
+   "done": true
+  },
+  {
+   "name": "RAS Southeast, 0.5x",
+   "lp": 4996,
+   "au": 1,
+   "done": false
+  },
+  {
+   "name": "RAS Southeast, 1.0x",
+   "lp": 7413,
+   "au": 1,
+   "done": false
+  },
+  {
+   "name": "RAS Southeast, 2.0x",
+   "lp": 359,
+   "au": 1,
+   "done": true
+  }
+ ],
+ "takeaway": [
+  {
+   "name": "Example 1",
+   "group": "Examples",
+   "gap": 46.2,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Example 2",
+   "group": "Examples",
+   "gap": 35.7,
+   "c10": 20.0,
+   "c50": 70.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Example 3",
+   "group": "Examples",
+   "gap": 1.6,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Example 4",
+   "group": "Examples",
+   "gap": 41.2,
+   "c10": 20.0,
+   "c50": 64.3,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Example 5, normal demand",
+   "group": "Examples",
+   "gap": 7.6,
+   "c10": 39.2,
+   "c50": 88.4,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Example 5, double demand",
+   "group": "Examples",
+   "gap": 17.3,
+   "c10": 84.8,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Example 6",
+   "group": "Examples",
+   "gap": 35.0,
+   "c10": 100.0,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "VRPTW, 4 customers",
+   "group": "Classic instances",
+   "gap": 11.4865,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Pickup and delivery",
+   "group": "Classic instances",
+   "gap": 10.8108,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Periodic timetabling, node-based",
+   "group": "Classic instances",
+   "gap": 50.0,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Service network design",
+   "group": "Classic instances",
+   "gap": 11.5385,
+   "c10": 10.0,
+   "c50": 50.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Alabama and Georgia",
+   "group": "RAS regions",
+   "gap": 8.003834416389726,
+   "c10": 58.403300393914854,
+   "c50": 98.40330039391485,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Georgia and NE Florida",
+   "group": "RAS regions",
+   "gap": 1.5657537559476227,
+   "c10": 100.0,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": null
+  },
+  {
+   "name": "Southeast, 0.5x",
+   "group": "RAS regions",
+   "gap": 4.830850891306333,
+   "c10": 63.163284402408394,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": 80.41398469722833
+  },
+  {
+   "name": "Southeast, 1.0x",
+   "group": "RAS regions",
+   "gap": 1.5209898477285302,
+   "c10": 70.82501650783463,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Southeast, 2.0x",
+   "group": "RAS regions",
+   "gap": 0.4091371754283728,
+   "c10": 100.0,
+   "c50": 100.0,
+   "c100": 100.0,
+   "highs": 100.0
+  },
+  {
+   "name": "Northeast",
+   "group": "RAS regions",
+   "gap": 0.8688450787686425,
+   "c10": 84.0,
+   "c50": 100.0,
+   "c100": null,
+   "highs": null
+  }
+ ]
+}

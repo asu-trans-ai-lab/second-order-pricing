@@ -1,0 +1,7 @@
+{
+ "source": "constructed for this lab (not from a book): the first random instance whose master LP leaves a gap",
+ "optimum": {
+  "c0207": 91
+ },
+ "root_LP": 89.5
+}

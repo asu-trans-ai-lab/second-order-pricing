@@ -1,0 +1,42 @@
+\begin{table}[htbp]
+\caption{Branching. (a) One branching step on the examples, the gap left in percent of $\zIP$ (0: closed). (b) Whole trees, totals over the instances of a set (with a root gap, of all, after its name): nodes, with LP solves or pricing problems in parentheses and joint minimizations after them. The five-yard regions branch on yard layers with $\zLP$ alone at each node and with the augmented bound at 1\% of $\rstar$. For QAP, Gilmore--Lawler bounds, the first column with a fixed order of facilities.}
+\label{tab:branching}
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\textit{(a) One step on the examples}\par\smallskip
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{LP} & \multicolumn{3}{c}{Augmented bound at 10\% of $\rstar$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Example & root & \makecell[r]{most fractional\\ column} & \makecell[r]{subunit of\\ interest} & root & column & subunit\\
+\midrule
+2 (a vehicle) & 35.7 & 35.7 & 28.6 & 28.6 & 28.6 & 25.0\\
+3 (a machine) & 1.6 & 0 & 0 & 1.5 & 0 & 0\\
+4 (yard O) & 41.2 & 41.2 & 0 & 32.9 & 32.9 & 0\\
+5, normal (yard b) & 7.6 & 0 & 0 & 4.6 & 0 & 0\\
+5, double (car flow a\ar d) & 17.3 & 16.2 & 0.6 & 2.6 & 2.1 & 0\\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\textit{(b) Whole trees}\par\smallskip
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Set & \makecell[r]{Most\\ fractional} & \makecell[r]{Strong\\ branching} & \makecell[r]{Layers, chosen\\ by child bounds} & \makecell[r]{Augmented bound\\ at each node} & \makecell[r]{Layers and\\ augmented bound}\\
+\midrule
+GAP (25 instances) & 88 (1,256) & 62 (3,860) & 58 (2,677) & 41 (954; 36 joint)$^{a}$ & 34 (1,514; 32 joint)\\
+VRPTW, 4 customers & 69 & -- & -- & 21 & --\\
+Pickup and delivery, AMO & 7 & -- & -- & 5 & --\\
+Sioux Falls (17 of 30) & 722 (722) & 62 (2,224) & 49 (4,184)$^{b}$ & -- & --\\
+Solomon (15 of 56) & 385 & -- & 81 (1,253)$^{c}$ & -- & --\\
+RAS Alabama--Georgia & -- & -- & 5 layers (1,505)$^{d}$ & -- & 3 layers (65)\\
+RAS Georgia--NE Florida & -- & -- & 5 layers (153)$^{d}$ & -- & 3 layers (49)\\
+RAS Southeast, 0.5$\times$ & 4,996 (14,988)$^{e}$ & -- & 195 (15,239)$^{e}$ & 1$^{f}$ & --\\
+RAS Southeast, 1.0$\times$ & 7,413 (22,239)$^{e}$ & -- & 1,024 (21,275)$^{e}$ & 1$^{f}$ & --\\
+RAS Southeast, 2.0$\times$ & 359 (1,077) & -- & 14 (277) & 1$^{f}$ & --\\
+QAP Had12 & 18,827 & -- & 1,967 & -- & --\\
+QAP Had16 & 10,722,877 & -- & 405,735 & -- & --\\
+QAP Had18 & 15,012,864$^{e}$ & -- & 1,971,456$^{e}$ & -- & --\\
+\bottomrule
+\multicolumn{6}{@{}p{0.97\textwidth}@{}}{\footnotesize $^{a}$ With most fractional branching. GAP seconds in column order, Python on one core: 4.5, 24.2, 12.3, 22.2, 22.3. $^{b}$ Request layers chosen by the most fractional assignment: 1,768 nodes (1,768 LP solves). $^{c}$ Child bounds, not LP solves. $^{d}$ Not closed: 5.70\% and 0.60\% of $\zIP$ left after five layers. $^{e}$ Not finished: 150~s for the Southeast region, 900~s for QAP. $^{f}$ The root closes at one joint minimization, with $\rho$ from an incumbent 1\% above $\zIP$.}
+\end{tabular}
+\end{table}

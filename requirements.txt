@@ -1,0 +1,5 @@
+# Versions on the release machine (Python 3.13.18). Older versions of the same major release should work.
+numpy==2.5.3
+scipy==1.18.1
+highspy==1.16.1
+matplotlib==3.11.2

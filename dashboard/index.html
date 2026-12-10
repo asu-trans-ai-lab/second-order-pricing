@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Pricing: dashboard (Version 6.4)</title>
+<meta name="claude:search" content="An interactive teaching dashboard for an optimization method. It opens with a ring-toss game: paths are pegs, a ring rests on the lowest peg as a lower bound, and sliders for a price and a penalty move the pegs until the gap closes. Eight tabs follow with charts and tables on small examples, from one price to rail regions.">
+<style>
+  :root { --ink:#1a1a1a; --mute:#5b6475; --line:#d9dde5; --blue:#1f4e9c; --rust:#c0571b; --grey:#7f7f7f; --pale:#eef1f6; --bg:#fbfbfa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 Georgia, "Times New Roman", serif; }
+  main { max-width:1440px; margin:0 auto; padding:22px 18px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; font-weight:normal; }
+  h2 { font-size:18px; margin:0 0 6px; font-weight:normal; }
+  h3 { font-size:15px; margin:14px 0 6px; font-weight:bold; }
+  .sub { color:var(--mute); margin:0 0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px 16px; }
+  .big { font-size:40px; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .pair { display:flex; gap:28px; }
+  .pair div span { display:block; color:var(--mute); font-size:13px; }
+  #ex { margin-bottom:26px; }
+  .exgrid { display:grid; grid-template-columns: 330px minmax(0, 1fr); gap:22px; }
+  @media (max-width:1000px) { .exgrid { grid-template-columns:1fr; } }
+  #ex-h { font-size:21px; line-height:1.3; margin:8px 0 10px; }
+  #ex-body p { margin:0 0 9px; }
+  .ex-top { display:flex; justify-content:space-between; align-items:center; color:var(--mute); font-size:13px; }
+  #ex-dots span { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--line); margin-left:5px; cursor:pointer; }
+  #ex-dots span.on { background:var(--blue); }
+  .try { color:var(--rust); margin:4px 0 6px; }
+  .ex-nav button.b { font-size:15px; padding:5px 14px; }
+  #ex-game { margin:4px 0 8px; } #ex-game input { width:70px; font:inherit; }
+  #ex-flow .loop { display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; }
+  #ex-flow .box { border:1px solid var(--line); border-radius:5px; padding:3px 8px; background:var(--pale); font-size:14px; }
+  #ex-flow .box span { display:block; color:var(--mute); font-size:12px; }
+  #ex-flow .arr { align-self:center; color:var(--mute); }
+  #ex-flow .verdict { margin:5px 0 2px; font-size:14px; min-height:1.4em; }
+  #ex-ctl { display:flex; gap:26px; margin:6px 0 0; }
+  #ex-ctl label { flex:1; margin:4px 0; } #ex-ctl label.off { opacity:0.35; }
+  .hand { font-size:15px; margin:2px 0 0; color:var(--ink); }
+  .cb { color:var(--blue); } .cr { color:var(--rust); }
+  h2.wb { margin-top:6px; }
+  .pulse { animation: pulse 1.1s ease-in-out 3; border-radius:4px; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(192,87,27,0); } 50% { box-shadow:0 0 0 5px rgba(192,87,27,0.35); } }
+  nav[role=tablist] { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 -1px; }
+  nav button { font:inherit; font-size:14px; padding:6px 11px; border:1px solid var(--line); border-bottom:none; border-radius:6px 6px 0 0; background:#f3f4f6; cursor:pointer; color:var(--ink); }
+  nav button[aria-selected=true] { background:#fff; color:var(--blue); position:relative; top:1px; }
+  .panel { border-radius:0 6px 6px 6px; }
+  .panel[hidden] { display:none; }
+  .q { color:var(--blue); margin:0 0 6px; }
+  .grid { display:grid; grid-template-columns: 330px 1fr; gap:22px; margin-top:10px; }
+  @media (max-width:880px) { .grid { grid-template-columns:1fr; } }
+  label { display:block; margin:10px 0 2px; }
+  input[type=range] { width:100%; }
+  .val, td, .big { font-variant-numeric: tabular-nums; }
+  button.b { font:inherit; font-size:13px; margin:6px 6px 0 0; padding:3px 9px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; }
+  button.b:hover, button.b.on { border-color:var(--blue); color:var(--blue); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { padding:3px 6px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; }
+  th { font-weight:normal; color:var(--mute); }
+  th:first-child, td:first-child, td.l, th.l { text-align:left; }
+  tr.min td { background:#e9eff8; font-weight:bold; }
+  .kv td { border:none; padding:2px 4px; }
+  .yes { color:var(--blue); font-weight:bold; }
+  .note { color:var(--mute); font-size:14px; margin:10px 0 0; }
+  .src { color:var(--mute); font-size:13px; margin:12px 0 0; border-top:1px solid var(--line); padding-top:8px; }
+  .steps p { margin:6px 0; }
+  .steps b { color:var(--blue); font-weight:normal; }
+  .bar { display:inline-block; height:9px; background:var(--blue); vertical-align:middle; margin-left:6px; }
+  svg text { font-family: Georgia, serif; font-size:12px; fill:var(--ink); }
+  canvas { width:100%; max-width:420px; aspect-ratio:1; display:block; }
+  code { font-size:13px; }
+  footer { color:var(--mute); font-size:13px; margin-top:22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Second-Order Pricing in 7 screens</h1>
+  <p class="sub">For readers in operations research, operations management and transportation science. One picture, one knob, about 10 minutes: each step lights up the picture beside it. Every number on this page is computed here and checked against the paper by <code>node dashboard/check_dashboard.js</code>.</p>
+
+  <section class="card" id="ex" aria-label="Second-order pricing in 7 screens">
+    <div class="exgrid">
+      <div id="ex-text">
+        <div class="ex-top"><span id="ex-k"></span><span id="ex-dots"></span></div>
+        <h2 id="ex-h"></h2>
+        <div id="ex-body"></div>
+        <div id="ex-game"></div>
+        <p id="ex-try" class="try"></p>
+        <div class="ex-nav"><button class="b" id="ex-back">Back</button><button class="b on" id="ex-next">Next</button></div>
+        <p class="note" id="ex-end"></p>
+      </div>
+      <div id="ex-pic">
+        <div id="ex-flow" aria-live="polite"></div>
+        <div id="ex-ctl">
+          <label id="ex-mul">price of a minute, μ = <span id="ex-muv" class="val"></span><input id="ex-mu" type="range" min="0" max="4" step="0.1" value="2"></label>
+          <label id="ex-rhol">penalty, ρ = <span id="ex-rhov" class="val"></span><input id="ex-rho" type="range" min="0" max="24" step="0.5" value="0"></label>
+        </div>
+        <svg id="ex-svg" viewBox="0 0 1000 330" width="100%" role="img" aria-label="The network and each plan's worth"></svg>
+        <p id="ex-hand" class="hand"></p>
+      </div>
+    </div>
+  </section>
+  <h2 class="wb">Workbench: the eight panels</h2>
+  <p class="sub" style="margin-top:0">For readers who want more than the 7 screens above. Each panel names its lesson, lab and section of the paper.</p>
+
+  <nav role="tablist" aria-label="Panels">
+    <button role="tab" id="t1" aria-controls="p1" aria-selected="true">1 · One price</button>
+    <button role="tab" id="t2" aria-controls="p2" aria-selected="false">2 · Square the miss</button>
+    <button role="tab" id="t3" aria-controls="p3" aria-selected="false">3 · The proof</button>
+    <button role="tab" id="t4" aria-controls="p4" aria-selected="false">4 · The bowl</button>
+    <button role="tab" id="t5" aria-controls="p5" aria-selected="false">5 · Two vehicles</button>
+    <button role="tab" id="t6" aria-controls="p6" aria-selected="false">6 · Gap measures</button>
+    <button role="tab" id="t7" aria-controls="p7" aria-selected="false">7 · Merged states</button>
+    <button role="tab" id="t8" aria-controls="p8" aria-selected="false">8 · Rail regions</button>
+  </nav>
+
+  <!-- 1 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p1" role="tabpanel" aria-labelledby="t1">
+    <h2>One price</h2>
+    <p class="q">With a price alone, how high can the lower bound go?</p>
+    <p class="note" style="margin:0">Each path pays its cost plus μ for every minute over 14 and gets μ back for every minute under. The bound is the cheapest path so charged.</p>
+    <div class="grid">
+      <div>
+        <label for="p1-mu">price of a minute, μ = <span id="p1-muv" class="val"></span></label>
+        <input id="p1-mu" type="range" min="0" max="4" step="0.1" value="1">
+        <table class="kv" id="p1-kv" style="margin-top:10px"></table>
+      </div>
+      <div>
+        <svg id="p1-chart" viewBox="0 0 640 280" width="100%" role="img" aria-label="Lagrangian bound against the price"></svg>
+        <table id="p1-paths"></table>
+      </div>
+    </div>
+    <p class="src">Lesson 1; paper Sections 2.2–2.3, Table 1, Figure 2, (2.3)–(2.5). Lab: <code>teaching/labs/lesson01_one_price.py</code>.</p>
+  </section>
+
+  <!-- 2 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <h2>Square the miss</h2>
+    <p class="q">What does a charge of (ρ/2) × miss² add to the price?</p>
+    <div class="grid">
+      <div>
+        <label for="p2-mu">price of a minute, μ = <span id="p2-muv" class="val"></span></label>
+        <input id="p2-mu" type="range" min="0" max="4" step="0.1" value="2">
+        <label for="p2-rho">penalty, ρ = <span id="p2-rhov" class="val"></span></label>
+        <input id="p2-rho" type="range" min="0" max="30" step="0.1" value="6">
+        <div>
+          <button class="b" data-mu="2" data-rho="0">LP price, no square</button>
+          <button class="b" data-mu="2" data-rho="6">ρ = 6 (Exercise 5)</button>
+          <button class="b" data-mu="2" data-rho="12">ρ = ρ* = 12</button>
+          <button class="b" data-mu="2" data-rho="14">node rule, t = 14</button>
+          <button class="b" data-mu="0" data-rho="1">caution: μ = 0, ρ = 1</button>
+        </div>
+        <table class="kv" id="p2-kv" style="margin-top:12px"></table>
+      </div>
+      <div>
+        <svg id="p2-chart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Augmented bound against the penalty"></svg>
+        <p class="note">Blue: the bound q<sub>ρ</sub>(μ). Orange: the optimum v = 13. Grey: L(μ), and the floor of Lemma 2, the straight line from L(μ) at ρ = 0 to v at ρ* = 2(v − L(μ)).</p>
+        <table id="p2-paths"></table>
+        <p class="note">Each path takes its best whole slack s ≥ 0, so its miss r = t + s − 14 is a whole number of minutes. Priced cost pc = c + μr; worth = pc + (ρ/2)r². The highlighted row is the minimizer; if its r is 0, it is optimal (Proposition 2(c)).</p>
+      </div>
+    </div>
+    <p class="src">Lesson 2; paper Sections 2.4–2.6, Table 2, Figures 3–4, (2.6)–(2.13); gap measures (4.1)–(4.3). Lab: <code>teaching/labs/lesson02_square_the_miss.py</code>.</p>
+  </section>
+
+  <!-- 3 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+    <h2>The proof</h2>
+    <p class="q">Why is the bound exact once ρ ≥ 2(v − L)?</p>
+    <p class="note" style="margin:0">The price stays at the LP price μ = 2, where L = 7. Each bar is one path's worth at its best whole slack. Move ρ and watch the three steps.</p>
+    <div class="grid">
+      <div>
+        <label for="p3-rho">penalty, ρ = <span id="p3-rhov" class="val"></span></label>
+        <input id="p3-rho" type="range" min="0" max="20" step="0.5" value="4">
+        <div>
+          <button class="b" data-rho3="4">ρ = 4</button>
+          <button class="b" data-rho3="12">ρ = 12</button>
+        </div>
+        <div class="steps" id="p3-steps"></div>
+      </div>
+      <div>
+        <svg id="p3-chart" viewBox="0 0 640 330" width="100%" role="img" aria-label="Worth of each path"></svg>
+        <p class="note">Blue bars: paths that miss the time row (r ≠ 0). Grey bars: paths on it (r = 0). Dashed blue: the floor L + ρ/2 of Step 2. Orange: v = 13. A bar past the right edge is cut, with its value written.</p>
+      </div>
+    </div>
+    <p class="src">Lesson 2c; paper Section 2.5, Propositions 1–2, Steps 1–3, (2.9)–(2.12). Labs: <code>teaching/labs/lesson02c_proof_steps.py</code>, <code>teaching/labs/proof_checks.py</code>.</p>
+  </section>
+
+  <!-- 4 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p4" role="tabpanel" aria-labelledby="t4" hidden>
+    <h2>The bowl</h2>
+    <p class="q">Why is the bound read at the 0-1 points and not at the bottom of the bowl?</p>
+    <p class="note" style="margin:0">The plane holds the shares of path a (cost 5, one minute late) and path c (cost 13, one minute early). The time row's lateness x<sub>a</sub> − x<sub>c</sub> is charged when positive, at price 2; the row "one path", x<sub>a</sub> + x<sub>c</sub> = 1, is priced at 7 and squared so that mixtures off it can be drawn.</p>
+    <div class="grid">
+      <div>
+        <label for="p4-rho">penalty, ρ = <span id="p4-rhov" class="val"></span></label>
+        <input id="p4-rho" type="range" min="1" max="20" step="0.5" value="14">
+        <div>
+          <button class="b" data-rho4="4">ρ = 4</button>
+          <button class="b" data-rho4="14">ρ = 14</button>
+        </div>
+        <table class="kv" id="p4-kv" style="margin-top:12px"></table>
+      </div>
+      <div>
+        <canvas id="p4-canvas" width="840" height="840" role="img" aria-label="The bowl seen from above"></canvas>
+        <p class="note">Seen from above. Blue shades lie below the bound, grey above it. The dark blue ring is the level of the bound: it passes through the 0-1 point that sets the bound and leaves the bottom, a mixture, hanging inside. Black line: the mixtures of a and c. Dotted: on time, x<sub>a</sub> = x<sub>c</sub>. Square: the bottom.</p>
+      </div>
+    </div>
+    <p class="src">Lesson 2, "Reading Figure 4"; paper Section 2.5, Figure 4, panels 5–6. Script: <code>sop/figures/v6/fig03_six_steps_v6.py</code>.</p>
+  </section>
+
+  <!-- 5 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p5" role="tabpanel" aria-labelledby="t5" hidden>
+    <h2>Two vehicles</h2>
+    <p class="q">What does a pair cost say that two prices cannot?</p>
+    <p class="note" style="margin:0">Two vehicles go from node 1 to node 6, each within 14 minutes. A passenger waits at node 4. When both use arc (2, 4), the second adds 4. Each vehicle has 15 columns: the nine paths, and six more with the passenger on board.</p>
+    <div class="grid">
+      <div>
+        <label for="p5-mt">price of a minute, each vehicle = <span id="p5-mtv" class="val"></span></label>
+        <input id="p5-mt" type="range" min="0" max="4" step="0.1" value="2">
+        <label for="p5-mp">price for picking up the passenger = <span id="p5-mpv" class="val"></span></label>
+        <input id="p5-mp" type="range" min="0" max="12" step="0.5" value="4">
+        <label for="p5-rho">penalty, ρ = <span id="p5-rhov" class="val"></span></label>
+        <input id="p5-rho" type="range" min="0" max="24" step="0.5" value="10">
+        <div><button class="b" id="p5-lp">LP prices</button></div>
+        <table class="kv" id="p5-kv" style="margin-top:12px"></table>
+      </div>
+      <div>
+        <svg id="p5-chart" viewBox="0 0 640 280" width="100%" role="img" aria-label="Augmented bound of Example 2 against the penalty"></svg>
+        <h3>The six cheapest pairs at these values</h3>
+        <table id="p5-pairs"></table>
+        <p class="note">Worth = the two path costs + the extra cost on arc (2, 4) + each row's price × miss + (ρ/2) × miss². Pickup miss = times picked up − 1. The first row is the joint minimum.</p>
+      </div>
+    </div>
+    <p class="src">Lesson 3; paper Section 2.7, Example 2, Tables 3–4, Figure 5. Lab: <code>teaching/labs/lesson03_two_subunits.py</code>; code: <code>experiments/transition.py</code>.</p>
+  </section>
+
+  <!-- 6 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p6" role="tabpanel" aria-labelledby="t6" hidden>
+    <h2>Gap measures</h2>
+    <p class="q">At a given share of ρ*, how much of the gap has the square closed?</p>
+    <div id="p6-ex"></div>
+    <div class="grid">
+      <div>
+        <div><button class="b on" data-view="closed">gap closed, (4.3)</button><button class="b" data-view="left">gap left, (4.2)</button></div>
+        <label for="p6-f">ρ as a share of ρ* = <span id="p6-fv" class="val"></span></label>
+        <input id="p6-f" type="range" min="0" max="40" step="1" value="4">
+        <table class="kv" id="p6-kv" style="margin-top:10px"></table>
+      </div>
+      <div>
+        <svg id="p6-chart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Gap closed against the share of the threshold"></svg>
+        <p class="note">Blue: the example's curve at the LP prices. Grey dashed: the floor of Lemma 2, gap closed ≥ ρ/ρ*.</p>
+      </div>
+    </div>
+    <p class="src">Lessons 2b and 7; paper Sections 4.1–4.4, Lemma 2, Table 11, Figure 11. Data: <code>experiments/gap_measures.py</code> writes <code>gap_measures.csv</code>.</p>
+  </section>
+
+  <!-- 7 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p7" role="tabpanel" aria-labelledby="t7" hidden>
+    <h2>Merged states</h2>
+    <p class="q">Which rows can be merged without losing the bound?</p>
+    <p class="note" style="margin:0">Example 5, the four-yard line: nine subunits, 23 rows. The joint minimum is a dynamic program over the subunits; a merging rule sends each state to a cell that keeps the least cost. Any rule keeps a valid bound; the rules differ in how much of it they keep.</p>
+    <h3>Table 12: merging rules at ρ = 1.01ρ*</h3>
+    <table id="p7-t12"></table>
+    <h3>Value cells: merge where the cost-to-go is flat</h3>
+    <div><button class="b on" data-vc="1.01">ρ = 1.01ρ*</button><button class="b" data-vc="0.5">ρ = 0.5ρ*</button></div>
+    <table id="p7-vc" style="margin-top:6px"></table>
+    <p class="note">ε is measured in units of the gap v − z: within one cell, each row's share of the cost-to-go moves by at most ε × gap for every future use.</p>
+    <p class="src">Lesson 8a; paper Sections 5.1–5.3, Table 12, Proposition 4, Lemma M. Table 12 is recomputed by <code>dashboard/build_dashboard.py</code> with <code>experiments/agg_ex5.py</code>; value cells from <code>experiments/agg_ex5_value.py</code>.</p>
+  </section>
+
+  <!-- 8 ------------------------------------------------------------------------------------------------------------>
+  <section class="card panel" id="p8" role="tabpanel" aria-labelledby="t8" hidden>
+    <h2>Rail regions</h2>
+    <p class="q">What does branching on a yard cost, and where does the method stop?</p>
+    <p class="note" style="margin:0">Two five-yard regions of the RAS 2026 network. A general solver gives v from the whole 0-1 program; the method gives z from one LP, the bound from the joint minimum, and then branches on a yard of interest, layer by layer.</p>
+    <div id="p8-reg" style="margin-top:8px"></div>
+    <div class="grid">
+      <div>
+        <h3>Table 16: the bound at four penalties</h3>
+        <table id="p8-t16"></table>
+      </div>
+      <div>
+        <h3>Table 17: branching on a yard at 1% of ρ*</h3>
+        <table id="p8-t17"></table>
+        <svg id="p8-chart" viewBox="0 0 640 230" width="100%" role="img" aria-label="Gap left by layer"></svg>
+      </div>
+    </div>
+    <p class="note">The joint minimum grows fast with the commodities: these regions have 10 and 12; the RAS regions have 72 to 151. Lesson 9 says where the method stops.</p>
+    <p class="src">Lesson 9; paper Section 6.2, Tables 16–17, Figures 12–13. Data: <code>experiments/ras_small.py</code> writes <code>ras_small_AL6.json</code> and <code>ras_small_GA5.json</code>.</p>
+  </section>
+
+  <footer id="foot"></footer>
+</main>
+
+<script id="data">/*DATA-BEGIN*/
+const DATA = {"gap":{"1":[[0.0,7.0,46.1538,0.0],[0.025,7.15,45.0,2.5],[0.05,7.3,43.8462,5.0],[0.075,7.45,42.6923,7.5],[0.1,7.6,41.5385,10.0],[0.125,7.75,40.3846,12.5],[0.15,7.9,39.2308,15.0],[0.175,8.05,38.0769,17.5],[0.2,8.2,36.9231,20.0],[0.225,8.35,35.7692,22.5],[0.25,8.5,34.6154,25.0],[0.275,8.65,33.4615,27.5],[0.3,8.8,32.3077,30.0],[0.325,8.95,31.1538,32.5],[0.35,9.1,30.0,35.0],[0.375,9.25,28.8462,37.5],[0.4,9.4,27.6923,40.0],[0.425,9.55,26.5385,42.5],[0.45,9.7,25.3846,45.0],[0.475,9.85,24.2308,47.5],[0.5,10.0,23.0769,50.0],[0.525,10.15,21.9231,52.5],[0.55,10.3,20.7692,55.0],[0.575,10.45,19.6154,57.5],[0.6,10.6,18.4615,60.0],[0.625,10.75,17.3077,62.5],[0.65,10.9,16.1538,65.0],[0.675,11.05,15.0,67.5],[0.7,11.2,13.8462,70.0],[0.725,11.35,12.6923,72.5],[0.75,11.5,11.5385,75.0],[0.775,11.65,10.3846,77.5],[0.8,11.8,9.2308,80.0],[0.825,11.95,8.0769,82.5],[0.85,12.1,6.9231,85.0],[0.875,12.25,5.7692,87.5],[0.9,12.4,4.6154,90.0],[0.925,12.55,3.4615,92.5],[0.95,12.7,2.3077,95.0],[0.975,12.85,1.1538,97.5],[1.0,13.0,0.0,100.0]],"2":[[0.0,18.0,35.7143,0.0],[0.025,18.5,33.9286,5.0],[0.05,19.0,32.1429,10.0],[0.075,19.5,30.3571,15.0],[0.1,20.0,28.5714,20.0],[0.125,20.5,26.7857,25.0],[0.15,21.0,25.0,30.0],[0.175,21.5,23.2143,35.0],[0.2,22.0,21.4286,40.0],[0.225,22.25,20.5357,42.5],[0.25,22.5,19.6429,45.0],[0.275,22.75,18.75,47.5],[0.3,23.0,17.8571,50.0],[0.325,23.25,16.9643,52.5],[0.35,23.5,16.0714,55.0],[0.375,23.75,15.1786,57.5],[0.4,24.0,14.2857,60.0],[0.425,24.25,13.3929,62.5],[0.45,24.5,12.5,65.0],[0.475,24.75,11.6071,67.5],[0.5,25.0,10.7143,70.0],[0.525,25.25,9.8214,72.5],[0.55,25.5,8.9286,75.0],[0.575,25.75,8.0357,77.5],[0.6,26.0,7.1429,80.0],[0.625,26.25,6.25,82.5],[0.65,26.5,5.3571,85.0],[0.675,26.75,4.4643,87.5],[0.7,27.0,3.5714,90.0],[0.725,27.25,2.6786,92.5],[0.75,27.5,1.7857,95.0],[0.775,27.75,0.8929,97.5],[0.8,28.0,0.0,100.0],[0.825,28.0,0.0,100.0],[0.85,28.0,0.0,100.0],[0.875,28.0,0.0,100.0],[0.9,28.0,0.0,100.0],[0.925,28.0,0.0,100.0],[0.95,28.0,0.0,100.0],[0.975,28.0,0.0,100.0],[1.0,28.0,0.0,100.0]],"3":[[0.0,89.5,1.6484,0.0],[0.025,89.5375,1.6071,2.5],[0.05,89.575,1.5659,5.0],[0.075,89.6125,1.5247,7.5],[0.1,89.65,1.4835,10.0],[0.125,89.6875,1.4423,12.5],[0.15,89.725,1.4011,15.0],[0.175,89.7625,1.3599,17.5],[0.2,89.8,1.3187,20.0],[0.225,89.8375,1.2775,22.5],[0.25,89.875,1.2363,25.0],[0.275,89.9125,1.1951,27.5],[0.3,89.95,1.1538,30.0],[0.325,89.9875,1.1126,32.5],[0.35,90.025,1.0714,35.0],[0.375,90.0625,1.0302,37.5],[0.4,90.1,0.989,40.0],[0.425,90.1375,0.9478,42.5],[0.45,90.175,0.9066,45.0],[0.475,90.2125,0.8654,47.5],[0.5,90.25,0.8242,50.0],[0.525,90.2875,0.783,52.5],[0.55,90.325,0.7418,55.0],[0.575,90.3625,0.7005,57.5],[0.6,90.4,0.6593,60.0],[0.625,90.4375,0.6181,62.5],[0.65,90.475,0.5769,65.0],[0.675,90.5125,0.5357,67.5],[0.7,90.55,0.4945,70.0],[0.725,90.5875,0.4533,72.5],[0.75,90.625,0.4121,75.0],[0.775,90.6625,0.3709,77.5],[0.8,90.7,0.3297,80.0],[0.825,90.7375,0.2885,82.5],[0.85,90.775,0.2473,85.0],[0.875,90.8125,0.206,87.5],[0.9,90.85,0.1648,90.0],[0.925,90.8875,0.1236,92.5],[0.95,90.925,0.0824,95.0],[0.975,90.9625,0.0412,97.5],[1.0,91.0,0.0,100.0]],"4":[[0.0,10.0,41.1765,0.0],[0.025,10.35,39.1176,5.0],[0.05,10.7,37.0588,10.0],[0.075,11.05,35.0,15.0],[0.1,11.4,32.9412,20.0],[0.125,11.75,30.8824,25.0],[0.15,12.05,29.1176,29.2857],[0.175,12.225,28.0882,31.7857],[0.2,12.4,27.0588,34.2857],[0.225,12.575,26.0294,36.7857],[0.25,12.75,25.0,39.2857],[0.275,12.925,23.9706,41.7857],[0.3,13.1,22.9412,44.2857],[0.325,13.275,21.9118,46.7857],[0.35,13.45,20.8824,49.2857],[0.375,13.625,19.8529,51.7857],[0.4,13.8,18.8235,54.2857],[0.425,13.975,17.7941,56.7857],[0.45,14.15,16.7647,59.2857],[0.475,14.325,15.7353,61.7857],[0.5,14.5,14.7059,64.2857],[0.525,14.675,13.6765,66.7857],[0.55,14.85,12.6471,69.2857],[0.575,15.025,11.6176,71.7857],[0.6,15.2,10.5882,74.2857],[0.625,15.375,9.5588,76.7857],[0.65,15.55,8.5294,79.2857],[0.675,15.725,7.5,81.7857],[0.7,15.9,6.4706,84.2857],[0.725,16.075,5.4412,86.7857],[0.75,16.25,4.4118,89.2857],[0.775,16.425,3.3824,91.7857],[0.8,16.6,2.3529,94.2857],[0.825,16.775,1.3235,96.7857],[0.85,16.95,0.2941,99.2857],[0.875,17.0,0.0,100.0],[0.9,17.0,0.0,100.0],[0.925,17.0,0.0,100.0],[0.95,17.0,0.0,100.0],[0.975,17.0,0.0,100.0],[1.0,17.0,0.0,100.0]],"5, normal demand":[[0.0,513508.2418,7.6424,0.0],[0.025,518819.7115,6.6871,12.5],[0.05,524131.1813,5.7318,25.0],[0.075,528049.5879,5.0271,34.2216],[0.1,530174.1758,4.6449,39.2216],[0.125,532298.7637,4.2628,44.2216],[0.15,534423.3516,3.8807,49.2216],[0.175,536547.9396,3.4986,54.2216],[0.2,538341.7582,3.1759,58.4431],[0.225,539404.0522,2.9849,60.9431],[0.25,540466.3462,2.7938,63.4431],[0.275,541528.6401,2.6028,65.9431],[0.3,542590.9341,2.4117,68.4431],[0.325,543653.228,2.2206,70.9431],[0.35,544715.522,2.0296,73.4431],[0.375,545777.8159,1.8385,75.9431],[0.4,546840.1099,1.6475,78.4431],[0.425,547902.4038,1.4564,80.9431],[0.45,548964.6978,1.2653,83.4431],[0.475,550026.9918,1.0743,85.9431],[0.5,551089.2857,0.8832,88.4431],[0.525,552151.5797,0.6922,90.9431],[0.55,553213.8736,0.5011,93.4431],[0.575,554276.1676,0.31,95.9431],[0.6,555338.4615,0.119,98.4431],[0.625,556000.0,0.0,100.0],[0.65,556000.0,0.0,100.0],[0.675,556000.0,0.0,100.0],[0.7,556000.0,0.0,100.0],[0.725,556000.0,0.0,100.0],[0.75,556000.0,0.0,100.0],[0.775,556000.0,0.0,100.0],[0.8,556000.0,0.0,100.0],[0.825,556000.0,0.0,100.0],[0.85,556000.0,0.0,100.0],[0.875,556000.0,0.0,100.0],[0.9,556000.0,0.0,100.0],[0.925,556000.0,0.0,100.0],[0.95,556000.0,0.0,100.0],[0.975,556000.0,0.0,100.0],[1.0,556000.0,0.0,100.0]],"5, double demand":[[0.0,986842.1053,17.3499,0.0],[0.025,1077177.6316,9.7841,43.6071],[0.05,1124115.7895,5.8529,66.2652],[0.075,1146906.5789,3.9442,77.2669],[0.1,1162443.4211,2.6429,84.7669],[0.125,1177789.4737,1.3577,92.1748],[0.15,1188147.3684,0.4902,97.1748],[0.175,1194000.0,0.0,100.0],[0.2,1194000.0,0.0,100.0],[0.225,1194000.0,0.0,100.0],[0.25,1194000.0,0.0,100.0],[0.275,1194000.0,0.0,100.0],[0.3,1194000.0,0.0,100.0],[0.325,1194000.0,0.0,100.0],[0.35,1194000.0,0.0,100.0],[0.375,1194000.0,0.0,100.0],[0.4,1194000.0,0.0,100.0],[0.425,1194000.0,0.0,100.0],[0.45,1194000.0,0.0,100.0],[0.475,1194000.0,0.0,100.0],[0.5,1194000.0,0.0,100.0],[0.525,1194000.0,0.0,100.0],[0.55,1194000.0,0.0,100.0],[0.575,1194000.0,0.0,100.0],[0.6,1194000.0,0.0,100.0],[0.625,1194000.0,0.0,100.0],[0.65,1194000.0,0.0,100.0],[0.675,1194000.0,0.0,100.0],[0.7,1194000.0,0.0,100.0],[0.725,1194000.0,0.0,100.0],[0.75,1194000.0,0.0,100.0],[0.775,1194000.0,0.0,100.0],[0.8,1194000.0,0.0,100.0],[0.825,1194000.0,0.0,100.0],[0.85,1194000.0,0.0,100.0],[0.875,1194000.0,0.0,100.0],[0.9,1194000.0,0.0,100.0],[0.925,1194000.0,0.0,100.0],[0.95,1194000.0,0.0,100.0],[0.975,1194000.0,0.0,100.0],[1.0,1194000.0,0.0,100.0]],"6":[[0.0,4.55,35.0,-0.0],[0.025,7.0,0.0,100.0],[0.05,7.0,0.0,100.0],[0.075,7.0,0.0,100.0],[0.1,7.0,0.0,100.0],[0.125,7.0,0.0,100.0],[0.15,7.0,0.0,100.0],[0.175,7.0,0.0,100.0],[0.2,7.0,0.0,100.0],[0.225,7.0,0.0,100.0],[0.25,7.0,0.0,100.0],[0.275,7.0,0.0,100.0],[0.3,7.0,0.0,100.0],[0.325,7.0,0.0,100.0],[0.35,7.0,0.0,100.0],[0.375,7.0,0.0,100.0],[0.4,7.0,0.0,100.0],[0.425,7.0,0.0,100.0],[0.45,7.0,0.0,100.0],[0.475,7.0,0.0,100.0],[0.5,7.0,0.0,100.0],[0.525,7.0,0.0,100.0],[0.55,7.0,0.0,100.0],[0.575,7.0,0.0,100.0],[0.6,7.0,0.0,100.0],[0.625,7.0,0.0,100.0],[0.65,7.0,0.0,100.0],[0.675,7.0,0.0,100.0],[0.7,7.0,0.0,100.0],[0.725,7.0,0.0,100.0],[0.75,7.0,0.0,100.0],[0.775,7.0,0.0,100.0],[0.8,7.0,0.0,100.0],[0.825,7.0,0.0,100.0],[0.85,7.0,0.0,100.0],[0.875,7.0,0.0,100.0],[0.9,7.0,0.0,100.0],[0.925,7.0,0.0,100.0],[0.95,7.0,0.0,100.0],[0.975,7.0,0.0,100.0],[1.0,7.0,0.0,100.0]]},"table12":{"z":513508.2,"v":556000.0,"rho_star":84983.5,"rows":[["No merging",38078,556000.0,100.0,"certificate"],["Flow rows exact, volume rows in bands of 32",34334,556000.0,100.0,"certificate"],["All rows in bands of 4",18761,554346.2,96.1,"feasible 556,000"],["All rows in bands of 8",9456,513508.2,0.0,"feasible 556,000"],["Flow rows merged whole",37886,529843.4,38.4,"infeasible"]]},"value_cells":{"1.01":[[0.0,37886,556000.0,100.0],[0.01,37886,556000.0,100.0],[0.05,37886,556000.0,100.0],[0.1,37886,556000.0,100.0],[0.25,37886,556000.0,100.0],[0.5,37886,556000.0,100.0],[1.0,33430,538011.0,57.7],[2.0,8105,513508.2,0.0]],"0.5":[[0.0,37886,551089.3,88.4],[0.01,37886,551089.3,88.4],[0.05,37886,551089.3,88.4],[0.1,37886,551089.3,88.4],[0.25,37886,551089.3,88.4],[0.5,12683,513508.2,0.0],[1.0,10415,513508.2,0.0],[2.0,7916,513508.2,0.0]]},"rail":{"AL6":{"label":"Alabama and Georgia","v":4581194.689,"z":4214523.4518,"rho_v_share":51.6,"rows":[[0.01,4.0497,49.4033,false],[0.1,3.3293,58.4033,false],[0.25,2.1288,73.4033,false],[0.5,0.1278,98.4033,false]],"tree":[[0,"-",1,1,4.0497],[1,"Brosnan",16,2,4.0497],[2,"Boyles; Union City",32,1,1.1008],[3,"FR",16,0,0.0]]},"GA5":{"label":"Georgia and NE Florida","v":4245374.0414,"z":4178901.9379,"rho_v_share":3.76,"rows":[[0.01,0.0865,94.478,false],[0.1,0.0,100.0,true],[0.25,0.0,100.0,true],[0.5,0.0,100.0,true]],"tree":[[0,"-",1,1,0.0865],[1,"Brosnan",16,1,0.0432],[2,"Auburn",16,1,0.0432],[3,"FR",16,0,0.0]]}},"sources":["experiments/agg_ex5.py (run)","experiments/ras_small_AL6.json","experiments/ras_small_GA5.json","experiments/reference/agg_ex5_value.txt","experiments/reference/gap_measures.csv"]};
+/*DATA-END*/</script>
+
+<script id="model">
+// ---- Example 1 (Table 1): node 1 to node 6 within 14 minutes; name, cost, time ---------------------------------
+const EX1 = { limit: 14, v: 13, z: 7, muLP: 2, paths: [
+  ["1-2-4-6", 3, 18], ["a = 1-2-5-6", 5, 15], ["c = 1-3-2-4-6", 13, 13], ["1-2-4-5-6", 14, 14],
+  ["b = 1-3-2-5-6", 15, 10], ["1-3-4-6", 16, 17], ["1-3-2-4-5-6", 24, 9], ["1-3-5-6", 24, 8], ["1-3-4-5-6", 27, 13]] };
+
+// The time row t + s = limit with a whole slack s >= 0: the miss r = t + s - limit is a whole number, r >= t - limit.
+// Best r: least mu r + (rho/2) r^2 (mu >= 0); on a tie, r = 0 when the path can be on time.
+function bestMiss(t, limit, mu, rho) {
+  const lo = t - limit;
+  if (rho <= 0) return lo;
+  let best = null;
+  for (const r of [0, lo, Math.floor(-mu / rho), Math.ceil(-mu / rho)]) {
+    if (r < lo) continue;
+    const w = mu * r + rho / 2 * r * r;
+    if (best === null || w < best[0] - 1e-12) best = [w, r];
+  }
+  return best[1];
+}
+function ex1(mu, rho) {
+  const rows = EX1.paths.map(([name, c, t]) => {
+    const r = bestMiss(t, EX1.limit, mu, rho), pc = c + mu * r;
+    return { name, c, t, r, pc, w: pc + rho / 2 * r * r };
+  });
+  let m = 0; rows.forEach((x, i) => { if (x.w < rows[m].w - 1e-12) m = i; });
+  return { rows, m, q: rows[m].w };
+}
+const ex1L = mu => Math.min(...EX1.paths.map(([n, c, t]) => c + mu * (t - EX1.limit)));
+function rhoV(f, v, hi) {                       // least rho with f(rho) >= v, by bisection on [0, hi]
+  if (f(hi) < v - 1e-9) return null;
+  let lo = 0;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (f(mid) >= v - 1e-9) hi = mid; else lo = mid; }
+  return hi;
+}
+
+// ---- The bowl of Figure 4, panels 5-6: x1 = share of a, x2 = share of c --------------------------------------
+function bowl(x1, x2, rho) {
+  const g = Math.max(x1 - x2, 0), d = x1 + x2 - 1;
+  return 5 * x1 + 13 * x2 + 7 * (1 - x1 - x2) + 2 * g + rho / 2 * g * g + rho / 2 * d * d;
+}
+const BOWL = { lo: -0.62, hi: 1.6 };
+function bowlScan(rho, n = 500) {               // the figure's grid: n points a side over [-0.62, 1.6]
+  let best = [Infinity, 0, 0];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x1 = BOWL.lo + (BOWL.hi - BOWL.lo) * i / (n - 1), x2 = BOWL.lo + (BOWL.hi - BOWL.lo) * j / (n - 1);
+    const z = bowl(x1, x2, rho);
+    if (z < best[0]) best = [z, x1, x2];
+  }
+  return { bottom: best[0], x1: best[1], x2: best[2] };
+}
+function bowlCorners(rho) {
+  const k = { none: bowl(0, 0, rho), a: bowl(1, 0, rho), c: bowl(0, 1, rho), both: bowl(1, 1, rho) };
+  k.bound = Math.min(k.a, k.c); k.at = k.a < k.c ? "a" : "c";
+  return k;
+}
+
+// ---- Example 2 (Section 2.7): two vehicles, a passenger at node 4, arc (2, 4) adds 4 when both use it ---------
+const EX2 = { limit: 14, extra: 4, v: 28, z: 18, paths: [            // in the order of experiments/transition.py
+  ["1-2-4-5-6", 14, 14], ["1-2-4-6", 3, 18], ["1-2-5-6", 5, 15], ["1-3-2-4-5-6", 24, 9], ["1-3-2-4-6", 13, 13],
+  ["1-3-2-5-6", 15, 10], ["1-3-4-5-6", 27, 13], ["1-3-4-6", 16, 17], ["1-3-5-6", 24, 8]] };
+const EX2COLS = (() => {
+  const cols = [];
+  for (const [path, c, t] of EX2.paths) {
+    const at4 = path.split("-").includes("4"), narrow = path.includes("2-4");
+    cols.push({ path, c, t, P: 0, narrow });
+    if (at4) cols.push({ path, c, t, P: 1, narrow });
+  }
+  return cols;
+})();
+const colName = k => k.path + (k.P ? " with P" : "");
+function ex2Pair(a, b, muT, muP, rho) {
+  const h = (a.narrow ? 1 : 0) + (b.narrow ? 1 : 0), f = EX2.extra * Math.max(0, h - 1);
+  const rP = a.P + b.P - 1;                          // pickup row: picked up exactly once
+  let w = a.c + b.c + f - muP * rP + rho / 2 * rP * rP;
+  const rT = [a, b].map(k => bestMiss(k.t, EX2.limit, muT, rho));
+  for (const r of rT) w += muT * r + rho / 2 * r * r;
+  return { a, b, f, rP, rT, w };
+}
+function ex2(muT, muP, rho, keep = 6) {
+  let best = null; const all = [];
+  for (const a of EX2COLS) for (const b of EX2COLS) {
+    const p = ex2Pair(a, b, muT, muP, rho); all.push(p);
+    if (best === null || p.w < best.w - 1e-9) best = p;
+  }
+  all.sort((x, y) => x.w - y.w);
+  const top = [best]; const seen = new Set([colName(best.a) + "|" + colName(best.b), colName(best.b) + "|" + colName(best.a)]);
+  for (const p of all) {                              // one row per unordered pair
+    if (top.length >= keep) break;
+    const k1 = colName(p.a) + "|" + colName(p.b), k2 = colName(p.b) + "|" + colName(p.a);
+    if (seen.has(k1)) continue; seen.add(k1); seen.add(k2); top.push(p);
+  }
+  return { best, q: best.w, top };
+}
+function ex2Optimum() {
+  let best = null;
+  for (const a of EX2COLS) for (const b of EX2COLS) {
+    if (a.t > EX2.limit || b.t > EX2.limit || a.P + b.P !== 1) continue;
+    const h = (a.narrow ? 1 : 0) + (b.narrow ? 1 : 0), val = a.c + b.c + EX2.extra * Math.max(0, h - 1);
+    if (best === null || val < best.val) best = { val, a, b };
+  }
+  return best;
+}
+
+// ---- The guided tour: every number its text states, computed here and checked by check_dashboard.js --------
+function ex1Ties(mu, rho) {                     // the paths whose worth equals the bound
+  const e = ex1(mu, rho);
+  return e.rows.filter(x => Math.abs(x.w - e.q) < 1e-9);
+}
+function ex2Ties(muT, muP, rho) {               // the unordered pairs whose worth equals the bound
+  const e = ex2(muT, muP, rho, 1000);
+  return e.top.filter(p => Math.abs(p.w - e.q) < 1e-9);
+}
+function tourNumbers() {
+  const mu = EX1.muLP, L = ex1L(mu), t12 = DATA.table12.rows, g5 = DATA.gap["5, normal demand"];
+  const at = f => g5.find(r => Math.abs(r[0] - f) < 1e-9)[3];
+  return {
+    T: EX1.limit, mu, L, v: EX1.v, gap: EX1.v - L, q6: ex1(mu, 6).q, rs: 2 * (EX1.v - L),
+    tie0: ex1Ties(mu, 0).map(x => x.name[0]), tieRs: ex1Ties(mu, 2 * (EX1.v - L)).map(x => x.name[0]),
+    after: ex1Ties(mu, 2 * (EX1.v - L) + 2).map(x => [x.name[0], x.r]),
+    muT: 2, muP: 4, q0: ex2(2, 4, 0).q, pairs0: ex2Ties(2, 4, 0).length,
+    qs: [4, 8, 10].map(r => ex2(2, 4, r).q), v2: ex2Optimum().val, rv2: +rhoV(r => ex2(2, 4, r, 1).q, ex2Optimum().val, 20).toFixed(6),
+    cert2: (b => b.rP === 0 && b.rT.every(r => r === 0) && Math.abs(b.w - ex2Optimum().val) < 1e-9)(ex2(2, 4, 17).best),
+    exact: [t12[1][1], t12[1][3]], whole: [t12[4][1], t12[4][3]], g10: at(0.1), g50: at(0.5)
+  };
+}
+// The network of Example 1 (Figure 2): arc -> [cost, time]. Example 2 uses the same network.
+const NET = { "1-2": [1, 10], "1-3": [10, 3], "2-4": [1, 1], "2-5": [2, 3], "3-2": [1, 2], "3-4": [5, 7], "3-5": [12, 3],
+  "4-5": [10, 1], "4-6": [1, 7], "5-6": [2, 2] };
+const pathNodes = name => name.split("= ").pop().split(" ")[0].split("-").map(Number);
+function pathFromArcs(nodes) {                  // cost and time of a node sequence, summed over its arcs
+  let c = 0, t = 0;
+  for (let i = 1; i < nodes.length; i++) { const a = NET[nodes[i - 1] + "-" + nodes[i]]; c += a[0]; t += a[1]; }
+  return [c, t];
+}
+</script>
+
+<script id="ui">
+const $ = id => document.getElementById(id);
+const fmt = x => (Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x).toString() : x.toFixed(2));
+const big = x => Math.round(x).toLocaleString("en-US");
+const pct = (x, d = 1) => x.toFixed(d) + "%";
+
+// a small line chart in SVG
+function chart(svg, o) {
+  const W = o.W || 640, H = o.H || 280, P = { l: 52, r: 16, t: 14, b: 36 };
+  const X = x => P.l + (W - P.l - P.r) * (x - o.xmin) / (o.xmax - o.xmin);
+  const Y = y => H - P.b - (H - P.t - P.b) * (y - o.ymin) / (o.ymax - o.ymin);
+  let s = "";
+  for (const x of o.xticks) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(o.ymin)}" y2="${Y(o.ymax)}" stroke="#eef0f4"/><text x="${X(x)}" y="${H - 18}" text-anchor="middle">${o.xfmt ? o.xfmt(x) : x}</text>`;
+  for (const y of o.yticks) s += `<line x1="${X(o.xmin)}" x2="${X(o.xmax)}" y1="${Y(y)}" y2="${Y(y)}" stroke="#eef0f4"/><text x="${P.l - 6}" y="${Y(y) + 4}" text-anchor="end">${o.yfmt ? o.yfmt(y) : y}</text>`;
+  s += `<text x="${(W + P.l) / 2}" y="${H - 2}" text-anchor="middle">${o.xlabel}</text>`;
+  for (const h of o.hlines || []) s += `<line x1="${X(o.xmin)}" x2="${X(o.xmax)}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.color}" stroke-width="${h.width || 1.4}" ${h.dash ? `stroke-dasharray="${h.dash}"` : ""}/>` +
+    (h.label ? `<text x="${X(o.xmax) - 4}" y="${Y(h.y) + (h.below ? 14 : -5)}" text-anchor="end" fill="${h.color}">${h.label}</text>` : "");
+  for (const v of o.vlines || []) s += `<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${Y(o.ymin)}" y2="${Y(v.y ?? o.ymax)}" stroke="${v.color}" stroke-dasharray="${v.dash || "2 3"}"/>` +
+    (v.label ? `<text x="${X(v.x) + 4}" y="${Y(o.ymin) - 6}" fill="${v.color}">${v.label}</text>` : "");
+  for (const sr of o.series) {
+    const d = sr.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+    s += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 2.2}" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""}/>`;
+  }
+  for (const p of o.dots || []) s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.color}"/>` +
+    (p.label ? `<text x="${X(p.x) + 8}" y="${Y(p.y) + (p.above ? -8 : 16)}" fill="${p.color}">${p.label}</text>` : "");
+  svg.innerHTML = s;
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const BLUE = "#1f4e9c", RUST = "#c0571b", GREY = "#7f7f7f";
+
+// ---- 1 One price ----------------------------------------------------------------------------------------------
+function p1() {
+  const mu = +$("p1-mu").value; $("p1-muv").textContent = mu.toFixed(1);
+  const e = ex1(mu, 0), Lm = e.q, best = e.rows[e.m];
+  const pts = []; for (let i = 0; i <= 200; i++) { const x = 4 * i / 200; pts.push([x, ex1L(x)]); }
+  chart($("p1-chart"), { xmin: 0, xmax: 4, ymin: -8, ymax: 15, xticks: [0, 1, 2, 3, 4], yticks: [-8, -4, 0, 4, 8, 12],
+    xlabel: "price of a minute, μ", series: [{ pts, color: BLUE }],
+    hlines: [{ y: EX1.v, color: RUST, label: "v = 13" }], dots: [{ x: mu, y: Lm, color: BLUE, label: "L(μ) = " + fmt(Lm) }] });
+  $("p1-kv").innerHTML = `<tr><td>Lagrangian bound L(μ)</td><td><b>${fmt(Lm)}</b></td></tr>
+    <tr><td>cheapest path when so charged</td><td>${best.name.split(" =")[0]}</td></tr>
+    <tr><td>best path on time, v</td><td>13</td></tr><tr><td>distance to v</td><td>${fmt(EX1.v - Lm)}</td></tr>`;
+  $("p1-paths").innerHTML = `<tr><th>path</th><th>cost c</th><th>time t</th><th>minutes over 14</th><th>charged c + μ(t − 14)</th></tr>` +
+    e.rows.map((x, i) => `<tr class="${i === e.m ? "min" : ""}"><td>${x.name}</td><td>${x.c}</td><td>${x.t}</td><td>${x.t - 14}</td><td>${fmt(x.pc)}</td></tr>`).join("");
+}
+$("p1-mu").addEventListener("input", p1);
+
+// ---- 2 Square the miss ----------------------------------------------------------------------------------------
+function p2() {
+  const mu = +$("p2-mu").value, rho = +$("p2-rho").value;
+  $("p2-muv").textContent = mu.toFixed(1); $("p2-rhov").textContent = rho.toFixed(1);
+  const e = ex1(mu, rho), Lm = ex1L(mu), rs = 2 * (EX1.v - Lm), best = e.rows[e.m];
+  const B = Math.min(e.q, EX1.v), Z = EX1.z, V = EX1.v;
+  $("p2-kv").innerHTML = `
+    <tr><td>Lagrangian bound L(μ)</td><td>${fmt(Lm)}</td></tr>
+    <tr><td>augmented bound q<sub>ρ</sub>(μ)</td><td><b>${fmt(e.q)}</b></td></tr>
+    <tr><td>threshold ρ* = 2(v − L(μ))</td><td>${fmt(rs)}</td></tr>
+    <tr><td>minimizer, its miss r</td><td>${best.name.split(" =")[0]}, ${best.r}</td></tr>
+    <tr><td>certificate (r = 0)</td><td>${best.r === 0 ? '<span class="yes">yes: optimal</span>' : "no"}</td></tr>
+    <tr><td>original gap G0 (4.1)</td><td>${pct(100 * (V - Z) / V)}</td></tr>
+    <tr><td>gap left G(q) (4.2)</td><td>${pct(100 * (V - B) / V)}</td></tr>
+    <tr><td>gap closed GC(q) (4.3)</td><td>${pct(100 * (B - Z) / (V - Z))}</td></tr>
+    <tr><td>floor of Lemma 2, ρ/ρ*</td><td>${pct(Math.min(100, 100 * rho / rs))}</td></tr>
+    <tr><td>q below z = 7?</td><td>${e.q < Z - 1e-9 ? "yes: use max{z, q} at a node" : "no"}</td></tr>`;
+  $("p2-paths").innerHTML = `<tr><th>path</th><th>cost c</th><th>time t</th><th>miss r</th><th>priced cost pc</th><th>worth</th></tr>` +
+    e.rows.map((x, i) => `<tr class="${i === e.m ? "min" : ""}"><td>${x.name}</td><td>${x.c}</td><td>${x.t}</td><td>${x.r}</td><td>${fmt(x.pc)}</td><td>${fmt(x.w)}</td></tr>`).join("");
+  const pts = []; for (let i = 0; i <= 300; i++) { const x = 30 * i / 300; pts.push([x, ex1(mu, x).q]); }
+  const ymin = Math.min(-2, Math.floor(Lm) - 1);
+  chart($("p2-chart"), { H: 300, xmin: 0, xmax: 30, ymin, ymax: 15, xticks: [0, 5, 10, 15, 20, 25, 30],
+    yticks: [...Array(20).keys()].map(k => 2 * k + Math.ceil(ymin / 2) * 2).filter(y => y <= 15), xlabel: "penalty ρ",
+    series: [{ pts: [[0, Lm], [rs, EX1.v]].filter(p => rs <= 30 || p[0] === 0), color: GREY, width: 1, dash: "2 3" }, { pts, color: BLUE, width: 2.4 }],
+    hlines: [{ y: EX1.v, color: RUST, label: "v = 13" }, { y: Lm, color: GREY, dash: "4 3", label: "L(μ) = " + fmt(Lm), below: true }],
+    vlines: rs <= 30 ? [{ x: rs, y: EX1.v, color: GREY, label: "ρ* = " + fmt(rs) }] : [],
+    dots: [{ x: Math.min(rho, 30), y: e.q, color: BLUE, label: "q = " + fmt(e.q) }] });
+}
+$("p2-mu").addEventListener("input", p2); $("p2-rho").addEventListener("input", p2);
+document.querySelectorAll("button[data-mu]").forEach(b => b.addEventListener("click", () => {
+  $("p2-mu").value = b.dataset.mu; $("p2-rho").value = b.dataset.rho; p2(); }));
+
+// ---- 3 The proof ----------------------------------------------------------------------------------------------
+function p3() {
+  const rho = +$("p3-rho").value; $("p3-rhov").textContent = rho.toFixed(1);
+  const mu = EX1.muLP, Lm = ex1L(mu), e = ex1(mu, rho), floor = Lm + rho / 2, rs = 2 * (EX1.v - Lm);
+  const miss = e.rows.filter(x => x.r !== 0), on = e.rows.filter(x => x.r === 0);
+  const minAbs = miss.length ? Math.min(...miss.map(x => Math.abs(x.r))) : null;
+  const minMiss = miss.length ? Math.min(...miss.map(x => x.w)) : null;
+  const ok = (b) => b ? '<span class="yes">holds</span>' : "fails";
+  $("p3-steps").innerHTML = `
+    <p><b>Step 1.</b> A path that misses misses by a whole minute, so r² ≥ 1. Least |r| among the ${miss.length} paths that miss: ${minAbs ?? "none"}. ${miss.length ? ok(minAbs >= 1) : ""}</p>
+    <p><b>Step 2.</b> So each such path is worth at least L + ρ/2 = ${fmt(Lm)} + ${fmt(rho / 2)} = ${fmt(floor)}. Least worth among them: ${minMiss === null ? "none" : fmt(minMiss)}. ${miss.length ? ok(minMiss >= floor - 1e-9) : ""}</p>
+    <p><b>Step 3.</b> When L + ρ/2 ≥ v, that is ρ ≥ ρ* = 2(v − L) = ${fmt(rs)}, no path that misses is worth less than v = 13. Here L + ρ/2 = ${fmt(floor)} ${floor >= EX1.v - 1e-9 ? "≥" : "<"} 13.</p>
+    <p>The minimizer is ${e.rows[e.m].name.split(" =")[0]}, worth ${fmt(e.q)}, with r = ${e.rows[e.m].r}${e.rows[e.m].r === 0 ? ': on time, so it is optimal and the bound equals v.' : '.'}</p>`;
+  const rows = [...e.rows].sort((x, y) => x.w - y.w), W = 640, H = 330, P = { l: 120, r: 50, t: 10, b: 34 }, xmax = 30;
+  const X = x => P.l + (W - P.l - P.r) * Math.max(0, Math.min(x, xmax)) / xmax, bh = (H - P.t - P.b) / rows.length;
+  let s = "";
+  for (let x = 0; x <= xmax; x += 5) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${P.t}" y2="${H - P.b}" stroke="#eef0f4"/><text x="${X(x)}" y="${H - 18}" text-anchor="middle">${x}</text>`;
+  s += `<text x="${(W + P.l) / 2}" y="${H - 2}" text-anchor="middle">worth at μ = 2</text>`;
+  rows.forEach((x, i) => {
+    const y = P.t + i * bh + 3, col = x.r === 0 ? GREY : BLUE;
+    s += `<text x="${P.l - 6}" y="${y + bh / 2 + 1}" text-anchor="end">${x.name.split(" =")[0]} (r ${x.r})</text>`;
+    s += `<rect x="${X(0)}" y="${y}" width="${X(x.w) - X(0)}" height="${bh - 7}" fill="${col}" opacity="0.85"/>`;
+    if (x.w > xmax) s += `<text x="${X(xmax) + 4}" y="${y + bh / 2 + 1}">${fmt(x.w)}</text>`;
+  });
+  s += `<line x1="${X(floor)}" x2="${X(floor)}" y1="${P.t}" y2="${H - P.b}" stroke="${BLUE}" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+  s += `<line x1="${X(EX1.v)}" x2="${X(EX1.v)}" y1="${P.t}" y2="${H - P.b}" stroke="${RUST}" stroke-width="1.6"/>`;
+  $("p3-chart").innerHTML = s;
+}
+$("p3-rho").addEventListener("input", p3);
+document.querySelectorAll("button[data-rho3]").forEach(b => b.addEventListener("click", () => { $("p3-rho").value = b.dataset.rho3; p3(); }));
+
+// ---- 4 The bowl -----------------------------------------------------------------------------------------------
+function p4() {
+  const rho = +$("p4-rho").value; $("p4-rhov").textContent = rho.toFixed(1);
+  const k = bowlCorners(rho), sc = bowlScan(rho, 300), q = k.bound;
+  $("p4-kv").innerHTML = `
+    <tr><td>none</td><td>${fmt(k.none)}</td></tr><tr><td>a alone</td><td>${fmt(k.a)}</td></tr>
+    <tr><td>c alone</td><td>${fmt(k.c)}</td></tr><tr><td>a and c</td><td>${fmt(k.both)}</td></tr>
+    <tr><td>bound: the better of a and c</td><td><b>${fmt(q)}</b>, at ${k.at}</td></tr>
+    <tr><td>bottom of the bowl</td><td>${sc.bottom.toFixed(2)}, at (${sc.x1.toFixed(2)}, ${sc.x2.toFixed(2)})</td></tr>`;
+  const cv = $("p4-canvas"), g = cv.getContext("2d"), N = cv.width, lo = BOWL.lo, hi = BOWL.hi;
+  const px = x => (x - lo) / (hi - lo) * N, py = y => N - (y - lo) / (hi - lo) * N;
+  const inner = [0.25, 0.5, 0.75].map(f => sc.bottom + f * (q - sc.bottom)), outer = [3, 8, 15, 24].map(d => q + d);
+  const blues = ["#c9d6ec", "#dbe4f3", "#e8eef8", "#f2f5fb"], greys = ["#ffffff", "#f4f4f4", "#e9e9e9", "#dedede", "#d3d3d3"];
+  const cell = 4;
+  for (let i = 0; i < N; i += cell) for (let j = 0; j < N; j += cell) {
+    const x1 = lo + (hi - lo) * (i + cell / 2) / N, x2 = lo + (hi - lo) * (N - j - cell / 2) / N, z = bowl(x1, x2, rho);
+    let col;
+    if (z < q) col = blues[inner.filter(v => z >= v).length];
+    else col = greys[outer.filter(v => z >= v).length];
+    g.fillStyle = col; g.fillRect(i, j, cell, cell);
+  }
+  const val = (i, j) => bowl(lo + (hi - lo) * (i + 0.5) / N, lo + (hi - lo) * (N - j - 0.5) / N, rho);
+  g.fillStyle = BLUE;
+  for (let i = 0; i < N - 2; i += 2) for (let j = 0; j < N - 2; j += 2) {
+    const z0 = val(i, j) - q, z1 = val(i + 2, j) - q, z2 = val(i, j + 2) - q;
+    if (z0 * z1 < 0 || z0 * z2 < 0) g.fillRect(i - 1, j - 1, 4, 4);
+  }
+  g.lineWidth = 2; g.setLineDash([3, 5]); g.strokeStyle = GREY;
+  g.beginPath(); g.moveTo(px(lo), py(lo)); g.lineTo(px(hi), py(hi)); g.stroke(); g.setLineDash([]);
+  g.lineWidth = 4; g.strokeStyle = "#1a1a1a"; g.beginPath(); g.moveTo(px(1), py(0)); g.lineTo(px(0), py(1)); g.stroke();
+  g.strokeStyle = "#9aa3b2"; g.lineWidth = 1.5; g.strokeRect(px(0), py(1), px(1) - px(0), py(0) - py(1));
+  const dot = (x, y, r, fill, stroke) => { g.beginPath(); g.arc(px(x), py(y), r, 0, 2 * Math.PI); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); } };
+  dot(0, 0, 9, "#fff", "#1a1a1a"); dot(1, 1, 9, "#fff", "#1a1a1a"); dot(1, 0, 12, BLUE); dot(0, 1, 12, RUST);
+  dot(k.at === "a" ? 1 : 0, k.at === "a" ? 0 : 1, 22, null, BLUE);
+  g.fillStyle = BLUE; g.fillRect(px(sc.x1) - 8, py(sc.x2) - 8, 16, 16);
+  g.font = "28px Georgia"; g.fillStyle = "#1a1a1a";
+  g.fillText("none " + fmt(k.none), px(0) - 150, py(0) + 40); g.fillText("a and c " + fmt(k.both), px(1) + 20, py(1) - 20);
+  g.fillStyle = BLUE; g.fillText("a " + fmt(k.a), px(1) + 26, py(0) + 40); g.fillText(sc.bottom.toFixed(1), px(sc.x1) + 16, py(sc.x2) + 10);
+  g.fillStyle = RUST; g.fillText("c " + fmt(k.c), px(0) + 26, py(1) - 22);
+  g.fillStyle = "#5b6475"; g.fillText("share of a →", N - 190, N - 14); g.save(); g.translate(30, 200); g.rotate(-Math.PI / 2); g.fillText("share of c →", 0, 0); g.restore();
+}
+$("p4-rho").addEventListener("input", p4);
+document.querySelectorAll("button[data-rho4]").forEach(b => b.addEventListener("click", () => { $("p4-rho").value = b.dataset.rho4; p4(); }));
+
+// ---- 5 Two vehicles -------------------------------------------------------------------------------------------
+const OPT2 = ex2Optimum();
+function p5() {
+  const muT = +$("p5-mt").value, muP = +$("p5-mp").value, rho = +$("p5-rho").value;
+  $("p5-mtv").textContent = muT.toFixed(1); $("p5-mpv").textContent = muP.toFixed(1); $("p5-rhov").textContent = rho.toFixed(1);
+  const e = ex2(muT, muP, rho), q0 = ex2(muT, muP, 0).q, rs = 2 * (EX2.v - q0);
+  const rv = rhoV(r => ex2(muT, muP, r, 1).q, EX2.v, Math.max(rs, 1));
+  const b = e.best, cert = b.rP === 0 && b.rT.every(r => r === 0);
+  $("p5-kv").innerHTML = `
+    <tr><td>bound at ρ = 0 (prices alone)</td><td>${fmt(q0)}</td></tr>
+    <tr><td>augmented bound q<sub>ρ</sub></td><td><b>${fmt(e.q)}</b></td></tr>
+    <tr><td>optimum v (${colName(OPT2.a)}; ${colName(OPT2.b)})</td><td>${OPT2.val}</td></tr>
+    <tr><td>threshold ρ* = 2(v − bound at 0)</td><td>${fmt(rs)}</td></tr>
+    <tr><td>least ρ with q = v, ρ<sub>v</sub></td><td>${rv === null ? "–" : fmt(Math.round(rv * 1000) / 1000)}</td></tr>
+    <tr><td>misses: pickup; time, V1 and V2</td><td>${b.rP}; ${b.rT.join(", ")}</td></tr>
+    <tr><td>certificate (all misses 0)</td><td>${cert ? '<span class="yes">yes: optimal</span>' : "no"}</td></tr>`;
+  $("p5-pairs").innerHTML = `<tr><th>vehicle 1</th><th class="l">vehicle 2</th><th>costs</th><th>arc (2, 4)</th><th>misses: P; t</th><th>worth</th></tr>` +
+    e.top.map((p, i) => `<tr class="${i === 0 ? "min" : ""}"><td>${colName(p.a)}</td><td class="l">${colName(p.b)}</td><td>${p.a.c} + ${p.b.c}</td><td>${p.f}</td><td>${p.rP}; ${p.rT.join(", ")}</td><td>${fmt(p.w)}</td></tr>`).join("");
+  const pts = []; for (let i = 0; i <= 240; i++) { const x = 24 * i / 240; pts.push([x, ex2(muT, muP, x, 1).q]); }
+  chart($("p5-chart"), { xmin: 0, xmax: 24, ymin: Math.min(10, Math.floor(q0) - 2), ymax: 31, xticks: [0, 4, 8, 12, 16, 20, 24],
+    yticks: [12, 16, 20, 24, 28].filter(y => y >= Math.min(10, Math.floor(q0) - 2)), xlabel: "penalty ρ",
+    series: [{ pts, color: BLUE, width: 2.4 }], hlines: [{ y: EX2.v, color: RUST, label: "v = 28" }, { y: EX2.z, color: GREY, dash: "4 3", label: "z = 18", below: true }],
+    dots: [{ x: rho, y: e.q, color: BLUE, label: "q = " + fmt(e.q) }] });
+}
+["p5-mt", "p5-mp", "p5-rho"].forEach(id => $(id).addEventListener("input", p5));
+$("p5-lp").addEventListener("click", () => { $("p5-mt").value = 2; $("p5-mp").value = 4; p5(); });
+
+// ---- 6 Gap measures -------------------------------------------------------------------------------------------
+const EXNAME = { "1": "Example 1: one path within 14 minutes", "2": "Example 2: two vehicles and a passenger",
+  "3": "Example 3: generalized assignment", "4": "Example 4: blocking, the weak form", "5, normal demand": "Example 5: four-yard line, normal demand",
+  "5, double demand": "Example 5: four-yard line, double demand", "6": "Example 6: whole vehicles" };
+let ex6 = "1", view6 = "closed";
+function p6() {
+  const rows = DATA.gap[ex6], k = +$("p6-f").value, r = rows[k], f = r[0];
+  $("p6-fv").textContent = pct(100 * f, 1);
+  const G0 = rows[0][2], col = view6 === "closed" ? 3 : 2;
+  $("p6-kv").innerHTML = `<tr><td>bound</td><td>${r[1] > 1000 ? big(r[1]) : fmt(r[1])}</td></tr>
+    <tr><td>gap left, (4.2)</td><td>${pct(r[2])}</td></tr><tr><td>gap closed, (4.3)</td><td><b>${pct(r[3])}</b></td></tr>
+    <tr><td>floor of Lemma 2, gap closed</td><td>${pct(100 * f)}</td></tr><tr><td>original gap G0, (4.1)</td><td>${pct(G0)}</td></tr>`;
+  const floor = view6 === "closed" ? [[0, 0], [100, 100]] : [[0, G0], [100, 0]];
+  const ymax = view6 === "closed" ? 100 : Math.ceil(G0 / 5) * 5 || 5;
+  chart($("p6-chart"), { H: 300, xmin: 0, xmax: 100, ymin: 0, ymax, xticks: [0, 25, 50, 75, 100], xfmt: x => x + "%",
+    yticks: view6 === "closed" ? [0, 25, 50, 75, 100] : [0, ymax / 4, ymax / 2, 3 * ymax / 4, ymax], yfmt: y => +y.toFixed(1) + "%",
+    xlabel: "ρ as a share of ρ*", series: [{ pts: floor, color: GREY, width: 1.2, dash: "5 3" }, { pts: rows.map(x => [100 * x[0], x[col]]), color: BLUE, width: 2.4 }],
+    dots: [{ x: 100 * f, y: r[col], color: BLUE, label: pct(r[col]), above: view6 === "closed" }] });
+}
+function p6init() {
+  $("p6-ex").innerHTML = Object.keys(DATA.gap).map(k => `<button class="b${k === ex6 ? " on" : ""}" data-ex="${k}">${EXNAME[k] || k}</button>`).join("");
+  document.querySelectorAll("button[data-ex]").forEach(b => b.addEventListener("click", () => {
+    ex6 = b.dataset.ex; document.querySelectorAll("button[data-ex]").forEach(x => x.classList.toggle("on", x === b)); p6(); }));
+  document.querySelectorAll("button[data-view]").forEach(b => b.addEventListener("click", () => {
+    view6 = b.dataset.view; document.querySelectorAll("button[data-view]").forEach(x => x.classList.toggle("on", x === b)); p6(); }));
+  $("p6-f").addEventListener("input", p6);
+}
+
+// ---- 7 Merged states ------------------------------------------------------------------------------------------
+let vc7 = "1.01";
+function p7() {
+  const t = DATA.table12;
+  $("p7-t12").innerHTML = `<tr><th>merging rule</th><th>cells</th><th>bound</th><th>gap closed</th><th>back-tracked choice</th></tr>` +
+    t.rows.map(r => `<tr><td>${r[0]}</td><td>${big(r[1])}</td><td>${big(r[2])}</td><td>${pct(r[3])}<span class="bar" style="width:${0.8 * r[3]}px"></span></td><td>${r[4]}</td></tr>`).join("");
+  const rows = DATA.value_cells[vc7] || [];
+  $("p7-vc").innerHTML = `<tr><th>ε, in units of the gap</th><th>cells</th><th>bound</th><th>gap closed</th></tr>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${big(r[1])}</td><td>${big(r[2])}</td><td>${pct(r[3])}<span class="bar" style="width:${0.8 * r[3]}px"></span></td></tr>`).join("");
+}
+document.querySelectorAll("button[data-vc]").forEach(b => b.addEventListener("click", () => {
+  vc7 = b.dataset.vc; document.querySelectorAll("button[data-vc]").forEach(x => x.classList.toggle("on", x === b)); p7(); }));
+
+// ---- 8 Rail regions -------------------------------------------------------------------------------------------
+let reg8 = "AL6";
+function p8() {
+  const d = DATA.rail[reg8], G0 = 100 * (d.v - d.z) / d.v;
+  $("p8-t16").innerHTML = `<tr><td>v, the solver</td><td>${big(d.v)}</td></tr><tr><td>z, the master LP</td><td>${big(d.z)}</td></tr>
+    <tr><td>G0, (4.1)</td><td>${pct(G0, 2)}</td></tr>` +
+    `<tr><th>ρ / ρ*</th><th>gap left</th><th>gap closed</th></tr>` +
+    d.rows.map(r => `<tr><td>${Math.round(100 * r[0])}%</td><td>${pct(r[1], 2)}</td><td>${pct(r[2])}${r[3] ? ' <span class="yes">certificate</span>' : ""}</td></tr>`).join("") +
+    `<tr><td>ρ<sub>v</sub> / ρ*</td><td colspan="2">${pct(d.rho_v_share)}</td></tr>`;
+  $("p8-t17").innerHTML = `<tr><th>layer</th><th class="l">yard branched</th><th>children</th><th>open</th><th>gap left</th></tr>` +
+    d.tree.map(r => `<tr><td>${r[0]}</td><td class="l">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${pct(r[4], 2)}</td></tr>`).join("");
+  const ymax = Math.max(0.5, Math.ceil(Math.max(...d.tree.map(r => r[4])) * 2) / 2);
+  chart($("p8-chart"), { H: 230, xmin: 0, xmax: d.tree.length - 1, ymin: 0, ymax, xticks: d.tree.map(r => r[0]),
+    yticks: [0, ymax / 2, ymax], yfmt: y => +y.toFixed(2) + "%", xlabel: "layer", series: [{ pts: d.tree.map(r => [r[0], r[4]]), color: BLUE, width: 2.4 }],
+    dots: d.tree.map(r => ({ x: r[0], y: r[4], color: BLUE })) });
+}
+function p8init() {
+  $("p8-reg").innerHTML = Object.keys(DATA.rail).map(k => `<button class="b${k === reg8 ? " on" : ""}" data-reg="${k}">${DATA.rail[k].label} (${k})</button>`).join("");
+  document.querySelectorAll("button[data-reg]").forEach(b => b.addEventListener("click", () => {
+    reg8 = b.dataset.reg; document.querySelectorAll("button[data-reg]").forEach(x => x.classList.toggle("on", x === b)); p8(); }));
+}
+
+// ---- Second-order pricing in 7 screens: steps on the left, one picture on the right --------------------------
+const N = tourNumbers();
+const XY = { 1: [40, 150], 2: [165, 45], 3: [165, 255], 4: [320, 45], 5: [320, 255], 6: [445, 150] };
+const LABAT = { "2-5": 0.3, "3-4": 0.7 };   // where an arc label sits along its arc, so the crossing labels do not meet
+const PURPLE = "#6a4c93";
+const sg = x => (x > 0 ? "+" : "") + x;
+const letter = name => name.includes(" =") ? name[0] : null;
+const label = name => (letter(name) ? letter(name) + " " : "") + name.split("= ").pop();
+function netSVG(paths, passenger) {            // paths: [{nodes, color, dash, width}]
+  let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa1ad"/></marker></defs>`;
+  for (const [k, [c, t]] of Object.entries(NET)) {
+    const [i, j] = k.split("-").map(Number), [x1, y1] = XY[i], [x2, y2] = XY[j], L = Math.hypot(x2 - x1, y2 - y1);
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    s += `<line x1="${x1 + 15 * ux}" y1="${y1 + 15 * uy}" x2="${x2 - 17 * ux}" y2="${y2 - 17 * uy}" stroke="#c4c9d2" stroke-width="1.3" marker-end="url(#ah)"/>`;
+    const f = LABAT[k] ?? 0.5, mx = x1 + f * (x2 - x1) - 11 * uy, my = y1 + f * (y2 - y1) + 11 * ux + 4;
+    s += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="12" fill="#7f7f7f">(${c}, ${t})</text>`;
+  }
+  for (const p of paths) {
+    const d = p.nodes.map((n, i) => (i ? "L" : "M") + XY[n][0] + "," + XY[n][1]).join("");
+    s += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="${p.width || 6}" stroke-opacity="0.55" stroke-linejoin="round" ${p.dash ? `stroke-dasharray="${p.dash}"` : ""}/>`;
+  }
+  for (const [n, [x, y]] of Object.entries(XY))
+    s += `<circle cx="${x}" cy="${y}" r="14" fill="#fff" stroke="#5b6475" stroke-width="1.4"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14">${n}</text>`;
+  if (passenger) s += `<rect x="${XY[4][0] + 20}" y="${XY[4][1] - 30}" width="22" height="22" rx="3" fill="${RUST}"/><text x="${XY[4][0] + 31}" y="${XY[4][1] - 14}" text-anchor="middle" font-size="14" fill="#fff">P</text>`;
+  s += `<text x="10" y="318" font-size="12" fill="#7f7f7f">each arc: (cost, minutes)</text>`;
+  return s;
+}
+function dotsSVG(rows, o) {                    // rows: [{lab, w, miss, min, tip}], one dot each, on the line of worths
+  const top = 58, rh = o.rh || 24, X = x => 610 + 320 * Math.max(0, Math.min(x, o.xmax)) / o.xmax, bot = top + rh * rows.length;
+  let s = `<text x="500" y="20" font-size="13" fill="#5b6475">worth of each ${o.unit} = cost + price × miss + (ρ/2) × miss²</text>`;
+  for (let x = 0; x <= o.xmax; x += o.step) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${top}" y2="${bot}" stroke="#eef0f4"/><text x="${X(x)}" y="${bot + 14}" text-anchor="middle" font-size="12">${x}</text>`;
+  if (o.floor !== undefined) s += `<line x1="${X(o.floor)}" x2="${X(o.floor)}" y1="${top - 2}" y2="${bot}" stroke="${BLUE}" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${X(o.floor) - 4}" y="${bot + 44}" text-anchor="end" font-size="12" fill="${BLUE}">floor L + ρ/2 = ${fmt(o.floor)}</text>`;
+  s += `<line x1="${X(o.v)}" x2="${X(o.v)}" y1="${top - 2}" y2="${bot}" stroke="${RUST}" stroke-width="1.8"/><text x="${X(o.v) + 4}" y="${bot + 30}" font-size="12" fill="${RUST}">best plan v = ${o.v}</text>`;
+  s += `<line x1="${X(o.q)}" x2="${X(o.q)}" y1="${top - 2}" y2="${bot}" stroke="${BLUE}" stroke-width="2.4"/><text x="${X(o.q) + 4}" y="${top - 10}" font-size="13" fill="${BLUE}">bound q = ${fmt(o.q)}</text>`;
+  rows.forEach((r, i) => {
+    const y = top + i * rh + rh / 2, col = r.miss ? BLUE : GREY;
+    s += `<g><title>${r.tip}</title><text x="600" y="${y + 4}" text-anchor="end" font-size="12" fill="${r.color || "#1a1a1a"}">${r.lab}</text>`;
+    s += `<line x1="${X(0)}" x2="${X(o.xmax)}" y1="${y}" y2="${y}" stroke="#f3f4f6"/>`;
+    s += `<circle cx="${X(r.w)}" cy="${y}" r="${r.min ? 7 : 5}" fill="${col}" ${r.min ? `stroke="${BLUE}" stroke-width="3" fill-opacity="0.9"` : 'fill-opacity="0.75"'}/>`;
+    if (r.w > o.xmax) s += `<text x="${X(o.xmax) + 10}" y="${y + 4}" font-size="11">${fmt(r.w)} →</text>`;
+    s += `</g>`;
+  });
+  return s;
+}
+function flowBox(plan, miss, charge, sum, nTie, ok, unit, v) {
+  const verdict = ok ? `<b class="cb">One ${unit}, every row met: it is optimal, and the bound equals the best plan, ${v}. A certificate.</b>`
+    : nTie > 1 ? `${nTie} ${unit}s tie: the charge cannot say which.`
+    : `The cheapest ${unit} so charged misses a row, so the bound stays below ${v}.`;
+  return `<div class="loop"><div class="box"><span>plan, the joint minimum</span>${plan}</div><div class="arr">→</div>
+    <div class="box"><span>its miss of each row</span>${miss}</div><div class="arr">→</div>
+    <div class="box"><span>charge</span>${charge}</div><div class="arr">→</div>
+    <div class="box"><span>bound, as its sum</span><b>${sum}</b></div></div><div class="verdict">${verdict}</div>`;
+}
+const ORDER1 = (() => { const named = EX1.paths.filter(p => letter(p[0])).sort((x, y) => x[0] < y[0] ? -1 : 1);
+  return [...named, ...EX1.paths.filter(p => !letter(p[0]))].map(p => p[0]); })();
+function pic1(mu, rho, o = {}) {               // Example 1: network, flow, line of worths
+  const e = ex1(mu, rho), ties = e.rows.filter(x => Math.abs(x.w - e.q) < 1e-9), x = ties[0];
+  const ok = ties.length === 1 && x.r === 0;
+  const tieNames = ties.map(t => label(t.name)).join(" and ");
+  $("ex-flow").innerHTML = flowBox(ties.length > 1 ? tieNames : label(x.name),
+    ties.map(t => `${letter(t.name) || pathNodes(t.name).join("")}: ${t.r === 0 ? "on time" : sg(t.r) + " min"}`).join("; "),
+    `${fmt(mu)}·(${x.r}) + ${fmt(rho / 2)}·(${x.r})² = ${fmt(mu * x.r + rho / 2 * x.r * x.r)}`,
+    `${x.c} + ${fmt(mu * x.r + rho / 2 * x.r * x.r)} = ${fmt(x.w)}`, ties.length, ok, "path", EX1.v);
+  const cPath = EX1.paths.find(p => letter(p[0]) === "c")[0];
+  const paths = [{ nodes: pathNodes(cPath), color: RUST, width: 4, dash: "2 5" }];
+  ties.forEach((t, i) => paths.push({ nodes: pathNodes(t.name), color: BLUE, width: 8 - 3 * i, dash: i ? "9 5" : null }));
+  const rows = ORDER1.map(n => { const r = e.rows.find(z => z.name === n);
+    return { lab: label(n), w: r.w, miss: rho > 0 ? r.r !== 0 : r.r > 0, min: Math.abs(r.w - e.q) < 1e-9,
+      color: letter(n) === "c" ? RUST : letter(n) ? BLUE : "#5b6475",
+      tip: `${label(n)}: cost ${r.c}, time ${r.t}, miss ${sg(r.r)}, worth ${r.c} + ${fmt(mu)}·(${r.r}) + ${fmt(rho / 2)}·(${r.r})² = ${fmt(r.w)}` }; });
+  $("ex-svg").innerHTML = netSVG(paths) + right(dotsSVG(rows, { xmax: 30, step: 5, v: EX1.v, q: e.q, unit: "path", floor: o.floor ? ex1L(mu) + rho / 2 : undefined }));
+  return e;
+}
+const narrow = () => window.innerWidth < 700;
+const right = svg => narrow() ? `<g transform="translate(-490, 330)">${svg}</g>` : svg;   // on a phone, under the network
+let PAIRS = null;
+function pic2(rho) {                           // Example 2 at the LP prices: two vehicles, one passenger
+  const muT = N.muT, muP = N.muP, e = ex2(muT, muP, rho, 1000), ties = e.top.filter(p => Math.abs(p.w - e.q) < 1e-9), b = ties[0];
+  const key = p => [colName(p.a), colName(p.b)].sort().join(" + ");
+  if (!PAIRS) {
+    const pick = new Map();
+    for (const p of [...ex2(muT, muP, 0, 1000).top.slice(0, 7), ex2(muT, muP, 10).best, ex2(muT, muP, 17).best]) pick.set(key(p), [p.a, p.b]);
+    PAIRS = [...pick.values()];
+  }
+  const rowsP = PAIRS.map(([a, c]) => ex2Pair(a, c, muT, muP, rho));
+  if (!rowsP.some(p => key(p) === key(b))) rowsP.push(b);
+  const ok = ties.length === 1 && b.rP === 0 && b.rT.every(r => r === 0);
+  const ch = b.w - b.a.c - b.b.c - b.f;
+  const miss = `pickup ${b.rP === 0 ? "once" : sg(b.rP)}; time ${b.rT.map(r => r === 0 ? "on time" : sg(r) + " min").join(", ")}`;
+  $("ex-flow").innerHTML = flowBox(ties.length > 1 ? `e.g. ${key(b)}` : key(b), miss, `prices × misses + (ρ/2) × misses² = ${fmt(ch)}`,
+    `${b.a.c} + ${b.b.c}${b.f ? " + " + b.f : ""} + ${fmt(ch)} = ${fmt(b.w)}`, ties.length, ok, "pair", EX2.v);
+  const paths = [{ nodes: pathNodes(colName(b.a)), color: BLUE, width: 8 }, { nodes: pathNodes(colName(b.b)), color: PURPLE, width: 5, dash: "9 5" }];
+  const short = c => pathNodes(colName(c)).join("") + (c.P ? " P" : "");
+  const rows = rowsP.map(p => ({ lab: `${short(p.a)} + ${short(p.b)}`, w: p.w, miss: !(p.rP === 0 && p.rT.every(r => r === 0)), min: Math.abs(p.w - e.q) < 1e-9,
+    tip: `${key(p)}: costs ${p.a.c} + ${p.b.c}${p.f ? " + " + p.f : ""}, pickup miss ${sg(p.rP)}, time misses ${p.rT.join(", ")}, worth ${fmt(p.w)}` }));
+  $("ex-svg").innerHTML = netSVG(paths, true) + right(dotsSVG(rows, { xmax: 40, step: 5, v: EX2.v, q: e.q, unit: "pair", rh: 21 }));
+  return e;
+}
+function picZoom() {                           // zoomed out: Table 12 and the gap closed on Example 5
+  const T = DATA.table12.rows, G = DATA.gap["5, normal demand"];
+  let s = `<text x="10" y="20" font-size="14">Example 5: merging rules at ρ = 1.01ρ* (Table 12)</text>`;
+  s += `<text x="300" y="44" text-anchor="end" font-size="12" fill="#5b6475">cells</text><text x="312" y="44" font-size="12" fill="#5b6475">gap closed</text>`;
+  T.forEach((r, i) => { const y = 54 + i * 50;
+    s += `<text x="10" y="${y + 15}" font-size="13">${r[0]}</text><text x="300" y="${y + 15}" text-anchor="end" font-size="13">${big(r[1])}</text>`;
+    s += `<rect x="312" y="${y + 3}" width="${1.4 * r[3]}" height="16" fill="${BLUE}" opacity="0.85"/><text x="${318 + 1.4 * r[3]}" y="${y + 15}" font-size="13">${pct(r[3])}</text>`; });
+  let t = "";
+  const X = x => 590 + 380 * x, Y = y => 290 - 2.3 * y;
+  t += `<text x="530" y="20" font-size="14">Example 5, normal demand: gap closed against ρ/ρ* (Table 11)</text>`;
+  for (const u of [0, 0.25, 0.5, 0.75, 1]) t += `<line x1="${X(u)}" x2="${X(u)}" y1="${Y(0)}" y2="${Y(100)}" stroke="#eef0f4"/><text x="${X(u)}" y="${Y(0) + 16}" text-anchor="middle" font-size="12">${u * 100}%</text>`;
+  for (const g of [0, 50, 100]) t += `<text x="${X(0) - 6}" y="${Y(g) + 4}" text-anchor="end" font-size="12">${g}%</text>`;
+  t += `<path d="M${X(0)},${Y(0)} L${X(1)},${Y(100)}" stroke="${GREY}" stroke-dasharray="5 4" fill="none"/><text x="${X(0.6)}" y="${Y(52)}" font-size="12" fill="${GREY}">floor of Lemma 2</text>`;
+  t += `<path d="${G.filter(r => r[0] <= 1).map((r, i) => (i ? "L" : "M") + X(r[0]).toFixed(1) + "," + Y(r[3]).toFixed(1)).join("")}" stroke="${BLUE}" stroke-width="2.4" fill="none"/>`;
+  $("ex-svg").innerHTML = s + (narrow() ? `<g transform="translate(-520, 330)">${t}</g>` : t);
+  $("ex-flow").innerHTML = `<div class="verdict">Zoomed out: these two pictures read the files the package's experiments write.</div>`;
+}
+const STEPS = [
+  { h: "A map finds the cheapest route. Give it a 14-minute limit.", mu: 0, rho: 0, use: [],
+    body: [`Every map app solves a shortest path. Add one row, a time limit, and the problem turns hard: the constrained shortest path of Ahuja, Magnanti and Orlin (1993, Chapter 16), Example 1 of the paper.`,
+      `9 paths go from node 1 to node 6. The best one within ${N.T} minutes is <span class="cr">path c, cost ${N.v}</span>. Path a costs 5 and 1-2-4-6 costs 3, but both are late.`,
+      `One price is the usual way to handle the limit. The next screens add one term to it, (ρ/2) × miss², and watch what it does.`],
+    hand: () => `Read the picture: each dot is one path's cost; blue dots are late, grey ones within the limit; <span class="cr">c</span> is the cheapest grey dot.` },
+  { h: `One price stops at ${fmt(N.L)}.`, mu: N.mu, rho: 0, use: ["mu"],
+    body: [`Charge μ for each minute over ${N.T} and pay back μ for each minute under. The <span class="cb">bound</span> is the cheapest path so charged.`,
+      `At μ = ${N.mu} it peaks at ${fmt(N.L)}, where paths ${N.tie0.join(" and ")} tie, and neither is <span class="cr">c</span>. A gap of ${fmt(N.gap)} remains, and the price cannot say which path to take.`],
+    try: `Move μ. No price lifts the bound past ${fmt(N.L)}.`,
+    hand: mu => { const a = EX1.paths.find(p => letter(p[0]) === "a"), b = EX1.paths.find(p => letter(p[0]) === "b");
+      return `By hand: a = ${a[1]} + ${fmt(mu)}·(${a[2] - N.T}) = ${fmt(a[1] + mu * (a[2] - N.T))}; b = ${b[1]} + ${fmt(mu)}·(${b[2] - N.T}) = ${fmt(b[1] + mu * (b[2] - N.T))}.`; } },
+  { h: "Square the miss.", mu: N.mu, rho: 6, use: ["rho"], game: true,
+    body: [`Keep μ = ${N.mu}. Add (ρ/2) × miss² to each path's charge.`,
+      `Path a is one minute late, so it now pays ${fmt(N.L)} + ρ/2. <span class="cr">Path c</span> is on time and pays ${N.v}. The bound is the lower of the two.`],
+    try: "Guess, then move ρ.", hand: (mu, rho) => `By hand: q = min{${fmt(N.L)} + ρ/2, ${N.v}} = min{${fmt(N.L + rho / 2)}, ${N.v}} = ${fmt(Math.min(N.L + rho / 2, N.v))}.` },
+  { h: `Past ${fmt(N.rs)}: one path, on time. A certificate.`, mu: N.mu, rho: N.rs, use: ["rho"],
+    body: [`At ρ = ${fmt(N.rs)} = 2(${N.v} − ${fmt(N.L)}), paths ${N.tieRs.join(" and ")} tie at ${N.v}.`,
+      `Above it only <span class="cr">c</span> remains. It misses nothing, so it is optimal, and the bound equals its cost. The bound has proved the plan optimal, with no branching.`],
+    try: `Move ρ from ${fmt(N.rs)} to ${fmt(N.rs + 2)}.`, hand: (mu, rho) => `By hand: q = min{${fmt(N.L)} + ρ/2, ${N.v}} = min{${fmt(N.L + rho / 2)}, ${N.v}} = ${fmt(Math.min(N.L + rho / 2, N.v))}.` },
+  { h: "Why: every miss is a whole minute.", mu: N.mu, rho: 4, use: ["rho"], floor: true,
+    body: [`A path that misses does so by at least one whole minute, so r² ≥ 1 and it pays at least ρ/2 more than the price alone. Its dot stays right of the dashed <span class="cb">floor L + ρ/2</span>.`,
+      `Once the floor passes ${N.v}, that is ρ ≥ 2(v − L) = ${fmt(N.rs)}, only paths on time can hold the bound.`,
+      `The bound is valid at every μ ≥ 0 and ρ ≥ 0 (Proposition 1); the floor says when it is exact (Proposition 2).`],
+    try: "Move ρ and watch the floor pass the orange line.", hand: (mu, rho) => `By hand: floor = ${fmt(N.L)} + ${fmt(rho)}/2 = ${fmt(N.L + rho / 2)}; best plan v = ${N.v}.` },
+  { h: "Two vehicles, one passenger: the square picks the pair.", ex2: true, mu: N.muT, rho: 0, use: ["rho"],
+    body: [`The same network. Two vehicles, each within ${N.T} minutes; one passenger at node 4, picked up exactly once; a second vehicle on arc (2, 4) adds 4.`,
+      `At the LP prices, ${N.muT} a minute and ${N.muP} for the pickup, ${N.pairs0} pairs tie at ${fmt(N.q0)}. Raise ρ: ${N.qs.map(fmt).join(", ")} at ρ = 4, 8, 10, then ${N.v2} at ρ = ${fmt(N.rv2)}.`,
+      `Above ${fmt(N.rv2)} one pair remains: both on time, the passenger picked up once. A certificate worth ${N.v2}.`],
+    try: `Move ρ to ${fmt(N.rv2 + 1)}.`, hand: () => `By hand, at ρ = 17: the pair 1-3-2-4-6 with P + 1-3-2-5-6 costs 13 + 15 = 28 and misses nothing.` },
+  { h: "Zoom out: many vehicles, the paper's cases.", zoom: true, use: [],
+    body: [`With many vehicles the joint minimum is a dynamic program over them, and states must be merged. Any merging rule keeps a valid bound; how much of it a rule keeps depends on which rows it merges.`,
+      `On Example 5, ${big(N.exact[0])} cells close ${fmt(N.exact[1])}% of the gap when the flow rows stay exact; ${big(N.whole[0])} cells close ${N.whole[1]}% when they are merged whole.`,
+      `At a share of ρ*, the square closes at least that share of the gap (Lemma 2). On Example 5 at normal demand: ${N.g10.toFixed(1)}% at 10% of ρ*, ${N.g50.toFixed(1)}% at 50%.`],
+    hand: () => "", end: `More: the eight panels below; the lessons in <code>teaching/guide/README.md</code>; the paper, <code>paper/SOP_V8.10_Manuscript.pdf</code>.` }];
+let exK = 0;
+function exDraw() {
+  const t = STEPS[exK], mu = +$("ex-mu").value, rho = +$("ex-rho").value;
+  $("ex-muv").textContent = mu.toFixed(1); $("ex-rhov").textContent = rho.toFixed(1);
+  $("ex-svg").setAttribute("viewBox", narrow() ? "0 0 500 670" : "0 0 1000 330");
+  if (t.zoom) picZoom(); else if (t.ex2) pic2(rho); else pic1(mu, rho, { floor: t.floor });
+  $("ex-hand").innerHTML = t.hand ? t.hand(mu, rho) : "";
+}
+function exStep(k) {
+  exK = Math.max(0, Math.min(STEPS.length - 1, k));
+  const t = STEPS[exK];
+  $("ex-k").textContent = exK === 0 ? "The problem" : `Screen ${exK} of ${STEPS.length - 1}`;
+  $("ex-dots").innerHTML = STEPS.map((_, i) => `<span class="${i === exK ? "on" : ""}" data-k="${i}"></span>`).join("");
+  $("ex-h").textContent = t.h;
+  $("ex-body").innerHTML = t.body.map(p => `<p>${p}</p>`).join("");
+  $("ex-try").textContent = t.try ? "Try: " + t.try : "";
+  $("ex-end").innerHTML = t.end || "";
+  $("ex-game").innerHTML = t.game ? `Your guess: the bound reaches ${N.v} at ρ = <input id="ex-guess" type="number" min="0" step="1"> <button class="b" id="ex-check">check</button> <span id="ex-ans"></span>` : "";
+  if (t.game) $("ex-check").addEventListener("click", () => {
+    const g = +$("ex-guess").value;
+    $("ex-ans").innerHTML = `${g === N.rs ? "Right." : "It is " + fmt(N.rs) + "."} 2(v − L) = 2(${N.v} − ${fmt(N.L)}) = ${fmt(N.rs)}.`; });
+  $("ex-back").disabled = exK === 0;
+  $("ex-next").textContent = exK === STEPS.length - 1 ? "Again" : "Next";
+  if (t.mu !== undefined) $("ex-mu").value = t.mu;
+  if (t.rho !== undefined) $("ex-rho").value = t.rho;
+  $("ex-mul").classList.toggle("off", !t.use.includes("mu")); $("ex-mu").disabled = !t.use.includes("mu");
+  $("ex-rhol").classList.toggle("off", !t.use.includes("rho")); $("ex-rho").disabled = !t.use.includes("rho");
+  $("ex-ctl").style.display = t.zoom ? "none" : "";
+  $("ex-mul").style.display = t.ex2 ? "none" : "";
+  const live = t.use.includes("mu") ? $("ex-mul") : t.use.includes("rho") ? $("ex-rhol") : null;
+  if (live) { live.classList.remove("pulse"); void live.offsetWidth; live.classList.add("pulse"); }
+  exDraw();
+}
+window.addEventListener("resize", exDraw);
+$("ex-mu").addEventListener("input", exDraw); $("ex-rho").addEventListener("input", exDraw);
+$("ex-next").addEventListener("click", () => exStep(exK === STEPS.length - 1 ? 0 : exK + 1));
+$("ex-back").addEventListener("click", () => exStep(exK - 1));
+$("ex-dots").addEventListener("click", ev => { if (ev.target.dataset.k) exStep(+ev.target.dataset.k); });
+document.addEventListener("keydown", ev => {
+  if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(document.activeElement.tagName) && document.activeElement.closest("#ex") === null) return;
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;   // a slider or the guess keeps its own arrow keys
+  if (ev.key === "ArrowRight" && !document.activeElement.closest("[role=tablist]")) exStep(exK + 1);
+  if (ev.key === "ArrowLeft" && !document.activeElement.closest("[role=tablist]")) exStep(exK - 1);
+});
+
+// ---- tabs -----------------------------------------------------------------------------------------------------
+const DRAW = { p1, p2, p3, p4, p5, p6, p7, p8 };
+function show(id) {
+  document.querySelectorAll("[role=tab]").forEach(t => {
+    const on = t.getAttribute("aria-controls") === id;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; $(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  DRAW[id]();
+  if (document.readyState === "complete" && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);  // not during loading: the browser would scroll to the panel
+}
+const tabs = [...document.querySelectorAll("[role=tab]")];
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => show(t.getAttribute("aria-controls")));
+  t.addEventListener("keydown", ev => {
+    const k = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+    if (k) { const n = tabs[(i + k + tabs.length) % tabs.length]; n.focus(); show(n.getAttribute("aria-controls")); }
+  });
+});
+p6init(); p8init();
+$("foot").innerHTML = "Data read by <code>dashboard/build_dashboard.py</code>: " + DATA.sources.map(s => `<code>${s}</code>`).join(", ") +
+  ". Each panel names its lesson, lab and section of the paper.";
+show(/^#p[1-8]$/.test(location.hash) ? location.hash.slice(1) : "p1");
+exStep(0);
+</script>
+</body>
+</html>

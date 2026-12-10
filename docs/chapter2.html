@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Pricing on Transportation Problems</title>
+<meta name="claude:search" content="A teaching chapter of the second-order pricing series for branch-and-price, written in the format of a textbook chapter with illustrations, notes, propositions, a summary and exercises. Serif text, tables and figures from the paper's runs.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* VOICE: a textbook's worked example made live; calm, exact, academic.
+   IDEA: the book's TCSPP network as a machine: columns -> priced and squared costs -> the bound, linked like a model explainer.
+   PICTURE: three linked panels (network, cost bars, bound curves) driven by two sliders and a six-step tour.
+   COLOUR and TYPE: white ground, ink text; bound colours of the paper: z_AU blue solid, z_IP rust dashed, z_LP grey dash-dot. Source Serif 4 for reading, Inter for controls.
+   LAYOUT: tool first under a modest title, then the chapter; panels stack below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f6f7f9,#1a2027);--ink:light-dark(#1a1a1a,#e8eaed);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#d9dde2,#2f3740);--blue:light-dark(#1f4e9c,#7aa5e8);--rust:light-dark(#c0571b,#ec8a52);--grey:light-dark(#7f7f7f,#9aa0a6);--fill:light-dark(#d9dce1,#3a424c);--fill2:light-dark(#a9afb8,#58616c);--sq:light-dark(#9db7e3,#3e5f94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+.ui,button,input,label,.chip,.readout,svg text{font-family:Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>.series{max-width:780px;margin:0 auto;padding:18px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:6px 18px;font:14px Inter,system-ui,sans-serif}</style>
+<nav class="series"><a href="index.html">Chapter 1 and the explainer</a><a href="chapter2.html">Chapter 2</a><a href="chapter3.html">Chapter 3 and the RAS data</a><a href="SOP_Chapter2_Transportation_v1.pdf">This chapter (PDF)</a></nav>
+<style>
+.chapter{max-width:780px;margin:0 auto;padding:30px max(5vw,16px) 70px;border-top:1px solid var(--line)}
+.chapter h1{font-size:28px;line-height:1.15;margin:46px 0 12px;font-weight:600}
+.chapter h1 .header-section-number{color:var(--blue);margin-right:10px}
+.chapter .abstract{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:8px 0 20px}
+.chapter .abstract b{font-family:Inter,sans-serif;font-size:14px}
+.chapter nav#TOC ul{list-style:none;padding:0;columns:2;font-size:15px;font-family:Inter,sans-serif}
+.chapter nav#TOC a{text-decoration:none}
+.ihead{margin:26px 0 6px}.ihead em{color:var(--ink)}
+.illustration,.example{border-left:3px solid var(--line);padding-left:16px;margin:10px 0 18px}
+.note{font-size:16px}
+.prop{margin:16px 0}.prop p{font-style:italic}.prop strong{font-style:normal}
+.proof .qed{float:right}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:2px 0 6px;margin:18px 0;font-size:16px}
+.algohead{font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.exhead{color:var(--blue);margin:20px 0 4px;font-family:Inter,sans-serif;font-size:15px}
+.acrohead{font-family:Inter,sans-serif;font-weight:600;font-size:14px;margin:0}
+.chapter figure{margin:22px 0;text-align:center;counter-increment:fig}
+.chapter figure img{max-width:100%;height:auto;background:#fff;border-radius:4px}
+.chapter figcaption{font-size:14.5px;text-align:left;color:var(--mute);margin-top:6px}
+.chapter figcaption::before{content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+.chapter table{border-collapse:collapse;margin:14px 0;font-size:14.5px;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+.chapter .tbl{overflow-x:auto}
+.chapter th,.chapter td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chapter thead th{border-bottom:1.5px solid var(--ink)}
+.chapter caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:4px;counter-increment:tab;white-space:normal}
+.chapter caption::before{content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.chapter .math.display{display:block;overflow-x:auto;overflow-y:hidden}
+.chapter code{font-size:14px}
+.tryit{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tryit button{min-height:34px;font-size:13px;margin:2px 4px 2px 0}
+.chapter{counter-reset:fig tab}
+footer{max-width:780px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
+</style>
+<main class="chapter" id="chapter">
+  <h1 style="margin-top:10px">Second-Order Pricing on Transportation Problems</h1>
+  <p class="sub ui">Chapter 2 of a teaching series. Routing, pickup and delivery, timetabling, locomotives, service network design and assignment. <a href="SOP_Chapter2_Transportation_v1.pdf">PDF</a>.</p>
+  <div class="abstract"><b>Abstract</b> <p>Chapter 1 priced one traveler against one limit. Here several subunits, vehicles, machines or trains, share the linking constraints, and the square of a shared residual is no longer a cost on one column: it charges pairs of columns. We call this
+charge the second-order price. Two columns that load a constraint together pay for each other; two that enter it from opposite sides earn a credit. We take the charge through a ladder of transportation problems: two travelers sharing a time budget,
+two vehicles sharing a passenger and a narrow road, two machines sharing seven tasks, seven classic instances, and three benchmark sets (Solomon’s vehicle routing instances, routing with pickup on Sioux Falls, and the OR-Library generalized
+assignment instances). For each we say what the subunit and its column are, which constraints link the subunits, what the price misses, and what the pairs charge. The numbers are those of the paper’s tables, rebuilt from its run files.</p></div>
+  <ul>
+<li><a href="#introduction" id="toc-introduction">Introduction</a></li>
+<li><a href="#pairs-of-columns-the-second-order-price" id="toc-pairs-of-columns-the-second-order-price"><span class="toc-section-number">1</span> Pairs of Columns: the Second-Order Price</a></li>
+<li><a href="#two-vehicles-a-passenger-and-a-narrow-road" id="toc-two-vehicles-a-passenger-and-a-narrow-road"><span class="toc-section-number">2</span> Two Vehicles, a Passenger and a Narrow Road</a></li>
+<li><a href="#two-machines-that-must-move-together" id="toc-two-machines-that-must-move-together"><span class="toc-section-number">3</span> Two Machines That Must Move Together</a></li>
+<li><a href="#seven-classic-instances" id="toc-seven-classic-instances"><span class="toc-section-number">4</span> Seven Classic Instances</a></li>
+<li><a href="#three-benchmark-sets" id="toc-three-benchmark-sets"><span class="toc-section-number">5</span> Three Benchmark Sets</a></li>
+<li><a href="#good-to-know" id="toc-good-to-know"><span class="toc-section-number">6</span> Good to Know</a></li>
+<li><a href="#more-to-know" id="toc-more-to-know"><span class="toc-section-number">7</span> More to Know</a></li>
+<li><a href="#summary" id="toc-summary"><span class="toc-section-number">8</span> Summary</a></li>
+<li><a href="#reference-notes" id="toc-reference-notes"><span class="toc-section-number">9</span> Reference Notes</a></li>
+<li><a href="#exercises" id="toc-exercises">Exercises</a></li>
+<li><a href="#solutions" id="toc-solutions">Solutions</a></li>
+</ul>
+  <div class="acronyms">
+<p class="acrohead">Notation</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">subunit</td>
+<td style="text-align: left;">a vehicle, machine, train or traveler that chooses one column</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(x_p\)</span></td>
+<td style="text-align: left;">1 if column <span class="math inline">\(p\)</span> is chosen, else 0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(D\)</span></td>
+<td style="text-align: left;">one column per subunit (a convexity row)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(E\)</span></td>
+<td style="text-align: left;">each request served once (an equality row)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(G\)</span></td>
+<td style="text-align: left;">a limit (an inequality row with an integer slack)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(H\)</span></td>
+<td style="text-align: left;">shared use of an arc or a yard: a cost <span class="math inline">\(f(h)\)</span>, or a capacity</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(K_{pp&#39;}\)</span></td>
+<td style="text-align: left;">the second-order price of columns <span class="math inline">\(p\)</span> and <span class="math inline">\(p&#39;\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(\rho_{\min}\)</span></td>
+<td style="text-align: left;">the least penalty at which <span class="math inline">\(z_{AU}=z_{IP}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: left;">the threshold <span class="math inline">\((z_{IP}-z_{LR}(\mu))/\delta^2\)</span> of Chapter 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="introduction" class="level1 unnumbered">
+<h1 class="unnumbered">Introduction</h1>
+<p>In Chapter 1 one traveler chose one path, and the square of the residual was a cost on that path’s time. In most transportation problems several subunits share the linking constraints. Two vehicles serve one passenger; two machines take tasks from
+one list; two trains need one track. A linking constraint then has a residual that is a sum over subunits, and the square of a sum is not a sum of squares. The cross terms charge pairs of columns. They are the second-order price of this series.</p>
+<p>A price adds up over columns, one column at a time. It charges each column for what it uses and credits it for what it frees, and the LP can always mix columns so that the charges and credits balance. The second-order price sees what the price
+cannot: that two columns chosen together load the same constraint, or that one column forms what the other uses.</p>
+<p><strong>Where the problems arise.</strong> Vehicle routing with time windows and pickup and delivery are the classic branch-and-price problems (<em>Branch-and-Price</em>, Chapters 5 and 7). Periodic timetabling, locomotive assignment and service
+network design are planning problems of railways and freight carriers. Generalized assignment, of tasks to machines with capacities, is the pricing structure of many of them. In all of them a master problem prices the linking constraints and a
+pricing problem per subunit returns columns.</p>
+<p>Section 1 writes the second-order price. Sections 2 and 3 follow two small problems by hand: two vehicles sharing a passenger and a narrow road, and two machines sharing seven tasks. Section 4 runs seven classic instances, and Section 5 three
+benchmark sets. Good to Know, More to Know, a Summary, Reference Notes and Exercises follow.</p>
+</section>
+<section id="pairs-of-columns-the-second-order-price" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Pairs of Columns: the Second-Order Price</h1>
+<p>Let two subunits choose columns <span class="math inline">\(p\)</span> and <span class="math inline">\(p&#39;\)</span>. If both load a limit, their residuals add, and the penalty on the sum is <span class="math display">\[
+\rho\,(r_p+r_{p&#39;})^2=\rho\,r_p^2+\rho\,r_{p&#39;}^2+2\rho\,r_pr_{p&#39;}. \tag{1}
+\]</span> The first two terms are each subunit’s own square, as in Chapter 1. The last term depends on both columns. It is positive when both are late or both early, and negative when one is late and the other early.</p>
+<p>On a request that must be served exactly once, by one of two columns, the residual is <span class="math inline">\(x_p+x_{p&#39;}-1\)</span>, and on 0-1 choices <span class="math display">\[
+\rho\,(x_p+x_{p&#39;}-1)^2=2\rho\,x_px_{p&#39;}-\rho\,(x_p+x_{p&#39;})+\rho . \tag{2}
+\]</span> The linear terms lower the price of the request by <span class="math inline">\(\rho\)</span>. The cross term <span class="math inline">\(2\rho\,x_px_{p&#39;}\)</span> is paid only when both columns are chosen: the request is then served
+twice.</p>
+<p>Writing every linking row by its type gives one matrix of pair costs, <span class="math display">\[
+K=\rho\,E^{\top}E+\rho\,G^{\top}G+\rho\,H_{\mathrm{cap}}^{\top}H_{\mathrm{cap}}+\tfrac12 H_{\mathrm{cost}}^{\top}WH_{\mathrm{cost}}, \tag{3}
+\]</span> where <span class="math inline">\(E\)</span>, <span class="math inline">\(G\)</span> and <span class="math inline">\(H\)</span> hold the columns’ uses of the request rows, the limits and the shared arcs or yards, split into the shared uses
+that have a capacity and those that only carry a cost <span class="math inline">\(f(h)=\beta^{\top}h+\tfrac12h^{\top}Wh\)</span>. The rows <span class="math inline">\(D\)</span>, one column per subunit, join only columns of one subunit, which are
+never chosen together, so they add nothing. A pair of columns of different subunits pays <span class="math inline">\(2K_{pp&#39;}\)</span>.</p>
+<p>The sign of <span class="math inline">\(K_{pp&#39;}\)</span> reads as an operating statement. At fixed slack, it is positive when the two columns enter a constraint with coefficients of the same sign: they load it together and compete for it. It
+is negative when the signs are opposite: one column forms what the other uses, and they merge.</p>
+<div class="illustration" data-n="1" data-sub="Two travelers sharing 28 time units">
+<p class="ihead"><em>Illustration 1</em> <strong>Two travelers sharing 28 time units</strong></p>
+<p>Two travelers cross the network of Chapter 1, and their times must add to at most 28. At the price <span class="math inline">\(\mu=2\)</span> a pair’s priced cost is the sum of two priced paths, each at least 7, so <span
+class="math inline">\(z_{LP}=14\)</span>. Three pairs reach it: 1256 twice (30 units), 1256 with 13256 (25 units) and 13256 twice (20 units). The best pairs within 28, 1256 with 13246 and 1246 with 13256, cost 18, which is <span
+class="math inline">\(z_{IP}\)</span>.</p>
+<p>At <span class="math inline">\(\rho=4\)</span>, 1256 twice is two units late and pays <span class="math inline">\(4\cdot2^2=16\)</span>: 30 in all. Of the 16, each traveler’s own square is 4, and the cross term of (1) is <span
+class="math inline">\(2\cdot4\cdot1\cdot1=8\)</span>. The two early pairs take their slack and pay their cost, 20 and 30. The pairs at 28 units pay nothing, so the bound is 18. The threshold is <span
+class="math inline">\(\rho^*=(18-14)/1^2=4\)</span>, but the nearest late pair is two units late and pays <span class="math inline">\(4\rho\)</span>, so the bound already reaches 18 at <span class="math inline">\(\rho_{\min}=1\)</span>.</p>
+</div>
+<figure>
+<img src="figs/fig06_two_travelers.png" style="width:100.0%"
+alt="Two travelers sharing 28 time units, \mu=2, \rho=4. (a) The state after each traveler; every grey line is one traveler’s path. (b) At the end: filled dots are the priced costs of the pairs, the dark curve is the terminal cost, and open dots are their sums. The three pairs priced at 14 are lifted to 30, 20 and 30; the pairs at 28 stay at 18." />
+<figcaption aria-hidden="true">Two travelers sharing 28 time units, <span class="math inline">\(\mu=2\)</span>, <span class="math inline">\(\rho=4\)</span>. (a) The state after each traveler; every grey line is one traveler’s path. (b) At the end:
+filled dots are the priced costs of the pairs, the dark curve is the terminal cost, and open dots are their sums. The three pairs priced at 14 are lifted to 30, 20 and 30; the pairs at 28 stay at 18.</figcaption>
+</figure>
+</section>
+<section id="two-vehicles-a-passenger-and-a-narrow-road" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Two Vehicles, a Passenger and a Narrow Road</h1>
+<p>The paper’s Example 2 has all four types of rows on the six-node network. Two vehicles go from node 1 to node 6, each within 14 units. Exactly one of them must pick up a passenger at node 4. Arc <span class="math inline">\((2,4)\)</span> is a
+narrow road: if both vehicles take it, the total cost rises by 4. A column is a path with or without the passenger on board; each vehicle has 15 columns, the nine paths without the passenger and the six through node 4 with it. The <span
+class="math inline">\(D\)</span> rows choose one column per vehicle, the <span class="math inline">\(E\)</span> row asks for one pickup, the <span class="math inline">\(G\)</span> rows limit each vehicle’s time, and the <span
+class="math inline">\(H\)</span> row counts the vehicles on arc <span class="math inline">\((2,4)\)</span>, with the cost <span class="math inline">\(f(h)=4\max\{0,h-1\}\)</span>.</p>
+<div class="illustration" data-n="2" data-sub="Example 2 at the LP prices">
+<p class="ihead"><em>Illustration 2</em> <strong>Example 2 at the LP prices</strong></p>
+<p>At the LP prices, 2 per unit of time and 4 for the pickup, <span class="math inline">\(z_{LP}=18\)</span>: the LP takes half of each of two columns per vehicle. The optimal plan is 13246 with the passenger and 13256 without, at <span
+class="math inline">\(z_{IP}=28\)</span>.</p>
+<p>The pair costs of (3) have two parts (Figure 3). A pair of columns that both pick up the passenger pays <span class="math inline">\(2\rho\)</span>, from (2). A pair of columns that both use arc <span class="math inline">\((2,4)\)</span> pays 4,
+the cost of the narrow road. Both parts are positive: the vehicles compete for one passenger and one road.</p>
+<p>As <span class="math inline">\(\rho\)</span> grows the joint minimum changes (Figure 2). At <span class="math inline">\(\rho=5\)</span> it takes 1256 without the passenger, one unit late, and 13246 with it, at <span
+class="math inline">\(z_{AU}=25\)</span>. At <span class="math inline">\(\rho=9\)</span> it takes the optimal plan, with zero residual: <span class="math inline">\(z_{AU}=28=z_{IP}\)</span>, a certificate. The bound reaches 28 at <span
+class="math inline">\(\rho_{\min}=8\)</span>, before the threshold <span class="math inline">\(\rho^*=10\)</span> (Figure 4(a)): the pairs lift it above the floor of Chapter 1’s Proposition 3.</p>
+</div>
+<figure>
+<img src="figs/fig07_example2.png" style="width:100.0%"
+alt="Example 2 at the LP prices as \rho grows; orange columns pick up the passenger P, blue ones do not, and the narrow arc (2,4) is dark. (a) The LP takes half of each of two columns per vehicle, z_{LP}=18. (b) At \rho=5 the joint minimum selects whole columns, 1256 (L) without P, one unit late, and 13246 (O) with P; z_{AU}=25; the marks are the pair costs. (c) At \rho=9 the joint minimum is the optimal plan, 13246 with P and 13256 (E) without, with r=0: z_{AU}=28=z_{IP}, below \rho^*=10." />
+<figcaption aria-hidden="true">Example 2 at the LP prices as <span class="math inline">\(\rho\)</span> grows; orange columns pick up the passenger P, blue ones do not, and the narrow arc <span class="math inline">\((2,4)\)</span> is dark. (a) The LP
+takes half of each of two columns per vehicle, <span class="math inline">\(z_{LP}=18\)</span>. (b) At <span class="math inline">\(\rho=5\)</span> the joint minimum selects whole columns, 1256 (L) without P, one unit late, and 13246 (O) with P; <span
+class="math inline">\(z_{AU}=25\)</span>; the marks are the pair costs. (c) At <span class="math inline">\(\rho=9\)</span> the joint minimum is the optimal plan, 13246 with P and 13256 (E) without, with <span class="math inline">\(r=0\)</span>: <span
+class="math inline">\(z_{AU}=28=z_{IP}\)</span>, below <span class="math inline">\(\rho^*=10\)</span>.</figcaption>
+</figure>
+<figure>
+<img src="figs/figEC3_pair_costs.png" style="width:100.0%"
+alt="The pair costs 2K_{pq} between the two vehicles of Example 2 at \rho=5. Rows are the 15 columns of vehicle 1 and columns the 15 of vehicle 2, those without the passenger first; a bar marks a column on arc (2,4). (a) The request part, 2\rho=10 on the pairs that both pick up P. (b) The shared-use part, 4 on the pairs that both use arc (2,4). (c) Their sum: the pairs that do both pay 14." />
+<figcaption aria-hidden="true">The pair costs <span class="math inline">\(2K_{pq}\)</span> between the two vehicles of Example 2 at <span class="math inline">\(\rho=5\)</span>. Rows are the 15 columns of vehicle 1 and columns the 15 of vehicle 2,
+those without the passenger first; a bar marks a column on arc <span class="math inline">\((2,4)\)</span>. (a) The request part, <span class="math inline">\(2\rho=10\)</span> on the pairs that both pick up P. (b) The shared-use part, 4 on the pairs
+that both use arc <span class="math inline">\((2,4)\)</span>. (c) Their sum: the pairs that do both pay 14.</figcaption>
+</figure>
+<div class="note" data-n="1" data-sub="A cost kept outside the price">
+<p><em>Note 1 (A cost kept outside the price.)</em> The narrow road’s cost <span class="math inline">\(f\)</span> is not priced: it is kept exactly in the augmented bound and left out of the Lagrangian bound. Two things follow. The Lagrangian bound
+can lie below <span class="math inline">\(z_{LP}\)</span>: at another optimal set of LP prices, 2 per unit and 8 for the pickup, <span class="math inline">\(z_{LR}(\mu)=14\)</span> while <span class="math inline">\(z_{LP}=18\)</span>. And the least
+penalty <span class="math inline">\(\rho_{\min}\)</span> must be computed with the full cost of a choice, its priced cost plus <span class="math inline">\(f\)</span>; the threshold <span class="math inline">\(\rho^*\)</span>, computed from <span
+class="math inline">\(z_{LR}(\mu)\)</span>, remains a valid upper end.</p>
+</div>
+<figure>
+<img src="figs/fig10_gap_measures.png" style="width:100.0%"
+alt="(a) Example 2 against \rho: the bound rises above the floor, the line from z_{LP} to z_{IP} at \rho^*, and meets z_{IP} at 8, before the threshold 10. (b) The gap closed, at the LP prices, as \rho grows from 0 to \rho^*, for every example of the paper; the long-dashed line is the floor, on which Examples 1 and 3 lie." />
+<figcaption aria-hidden="true">(a) Example 2 against <span class="math inline">\(\rho\)</span>: the bound rises above the floor, the line from <span class="math inline">\(z_{LP}\)</span> to <span class="math inline">\(z_{IP}\)</span> at <span
+class="math inline">\(\rho^*\)</span>, and meets <span class="math inline">\(z_{IP}\)</span> at 8, before the threshold 10. (b) The gap closed, at the LP prices, as <span class="math inline">\(\rho\)</span> grows from 0 to <span
+class="math inline">\(\rho^*\)</span>, for every example of the paper; the long-dashed line is the floor, on which Examples 1 and 3 lie.</figcaption>
+</figure>
+</section>
+<section id="two-machines-that-must-move-together" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Two Machines That Must Move Together</h1>
+<p>The paper’s Example 3 is the generalized assignment instance c0207 (Savelsbergh 1997): two machines take seven tasks, each task once, each machine within its capacity. A column is the set of tasks of one machine, a knapsack. The <span
+class="math inline">\(E\)</span> rows ask for each task once. <span class="math inline">\(z_{LP}=89.5\)</span> and <span class="math inline">\(z_{IP}=91\)</span>.</p>
+<div class="illustration" data-n="3" data-sub="Example 3: a pair that only moves together">
+<p class="ihead"><em>Illustration 3</em> <strong>Example 3: a pair that only moves together</strong></p>
+<p>Fix the column <span class="math inline">\(p\)</span> of machine 0. By (2), machine 1 then faces the price of task <span class="math inline">\(j\)</span> corrected to <span class="math display">\[
+\mu_j+\rho\,(2m_j-1),
+\]</span> where <span class="math inline">\(m_j=1\)</span> if <span class="math inline">\(p\)</span> takes task <span class="math inline">\(j\)</span>: a task that machine 0 already serves costs machine 1 <span class="math inline">\(\rho\)</span>
+more, and a task it leaves costs <span class="math inline">\(\rho\)</span> less. Machine 1 solves one knapsack with these prices.</p>
+<p>Start from the pair <span class="math inline">\(\{1,2,5\}\)</span> for machine 0 and <span class="math inline">\(\{0,3,6\}\)</span> for machine 1, which leaves task 4 unserved. Neither machine alone can improve it. Only a change of both machines
+at once reaches 91. So the minimum over the subunits must be taken jointly, not one subunit at a time.</p>
+<p>At the LP prices with <span class="math inline">\(\rho=2\)</span>, above the threshold <span class="math inline">\(\rho^*=1.5\)</span>, the joint minimum takes <span class="math inline">\(\{1,2,6\}\)</span> for machine 0 at cost 43 and <span
+class="math inline">\(\{0,3,4,5\}\)</span> for machine 1 at 48: every task once, 91 in all, a certificate. On this instance the bound lies on the floor: the cheapest choice with a residual is one task away and its priced cost is <span
+class="math inline">\(z_{LP}\)</span>, so the certificate needs the whole threshold.</p>
+</div>
+<p>Figure 5 shows how often a search that moves one subunit at a time stops above the joint minimum. It is the alternating update of the alternating direction method of multipliers (Yao et al. 2019), run here with the multipliers and the penalty held
+fixed, from 40 random starting plans.</p>
+<figure>
+<img src="figs/fig12_single_and_groups.png" style="width:100.0%"
+alt="The share of 40 random starting plans from which a search that moves a few subunits at a time stops above the joint minimum, with the multipliers and the penalty held fixed. (a) The paper’s Examples 5 and 4 at \rho=1.01\rho^*: 1 to 4 subunits at a time, and groups of subunits in turn. (b) One subunit at a time on the classic instances, at \rho^* where there is a gap and at \rho=16." />
+<figcaption aria-hidden="true">The share of 40 random starting plans from which a search that moves a few subunits at a time stops above the joint minimum, with the multipliers and the penalty held fixed. (a) The paper’s Examples 5 and 4 at <span
+class="math inline">\(\rho=1.01\rho^*\)</span>: 1 to 4 subunits at a time, and groups of subunits in turn. (b) One subunit at a time on the classic instances, at <span class="math inline">\(\rho^*\)</span> where there is a gap and at <span
+class="math inline">\(\rho=16\)</span>.</figcaption>
+</figure>
+</section>
+<section id="seven-classic-instances" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Seven Classic Instances</h1>
+<p>The paper runs seven classic instances at the root node. Table 1 says what each is, and Table 2 what the bound does.</p>
+<table>
+<caption>The seven classic instances: the subunit, its column and the linking rows.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Instance</th>
+<th style="text-align: left;">Subunit and its column</th>
+<th style="text-align: left;">Linking rows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Two vehicles, two passengers</td>
+<td style="text-align: left;">a vehicle: stay, pick up one passenger, or both in either order</td>
+<td style="text-align: left;">each passenger exactly once</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">VRPTW, four customers</td>
+<td style="text-align: left;">a vehicle (four, identical): an elementary route within the time windows and the capacity</td>
+<td style="text-align: left;">each customer exactly once</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pickup and delivery</td>
+<td style="text-align: left;">a vehicle (two, from node 1 to node 6 within 14 on the six-node network): a path with the requests it serves, at most two on board</td>
+<td style="text-align: left;">each of three requests exactly once</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Periodic timetabling, node-based</td>
+<td style="text-align: left;">a departure (three): a time in the period 10</td>
+<td style="text-align: left;">no two departures closer than the headway 3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Periodic timetabling, path-based</td>
+<td style="text-align: left;">a train (three): a periodic path</td>
+<td style="text-align: left;">each section-minute, modulo 10, used at most once</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Locomotive assignment</td>
+<td style="text-align: left;">a locomotive (three): a chain of trains in time order</td>
+<td style="text-align: left;">each of five trains gets the locomotives it needs (one train needs two)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Service network design, 3 shipments</td>
+<td style="text-align: left;">a service (three): off, or one of two space-time paths</td>
+<td style="text-align: left;">each of three demands covered at least once; track-time capacity 1</td>
+</tr>
+</tbody>
+</table>
+<table>
+<caption>The classic instances at the root node, at the LP prices: the LP gap, the threshold <span class="math inline">\(\rho^*\)</span>, the least closing penalty <span class="math inline">\(\rho_{\min}\)</span> as a percentage of <span
+class="math inline">\(\rho^*\)</span>, the gap closed at 10% and 50% of <span class="math inline">\(\rho^*\)</span>, and of 40 random starts, the number at which moving one subunit at a time stops above the joint minimum, at <span
+class="math inline">\(\rho^*\)</span> and at <span class="math inline">\(\rho=16\)</span>. Source: the table <code>tab_classic</code> that the paper’s experiments package generates from its run files; the paper shows the same values in its Table 6(a)
+and Figure 16.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Instance</th>
+<th style="text-align: right;">Subunits</th>
+<th style="text-align: right;">Columns</th>
+<th style="text-align: right;"><span class="math inline">\(z_{LP}\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(z_{IP}\)</span></th>
+<th style="text-align: right;">LP gap (%)</th>
+<th style="text-align: right;"><span class="math inline">\(\rho^*\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\rho_{\min}/\rho^*\)</span> (%)</th>
+<th style="text-align: right;">Closed at 10%</th>
+<th style="text-align: right;">Closed at 50%</th>
+<th style="text-align: right;">Stall at <span class="math inline">\(\rho^*\)</span></th>
+<th style="text-align: right;">Stall at <span class="math inline">\(\rho=16\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Two vehicles, two passengers</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">VRPTW, four customers</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">65.5</td>
+<td style="text-align: right;">74</td>
+<td style="text-align: right;">11.5</td>
+<td style="text-align: right;">8.5</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">39</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pickup and delivery, AMO network</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">10.8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Periodic timetabling, node-based</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">50.0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Periodic timetabling, path-based</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">35</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Locomotive assignment</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Service network design, 3 shipments</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">11.5</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">11.5</td>
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">20</td>
+</tr>
+</tbody>
+</table>
+<p>Three of the seven have no gap. One of them is the path-based timetable, while the node-based form of the same timetable has a gap of 50%: the formulation decides whether a second-order price is needed at all. On the four with a gap, the bound
+lies on its floor, closing 10% at a tenth of the threshold and 50% at half, and it reaches <span class="math inline">\(z_{IP}\)</span> at the threshold, with a certificate. On all seven, moving one subunit at a time at <span
+class="math inline">\(\rho=16\)</span> stops above the joint minimum from some of the 40 starts.</p>
+</section>
+<section id="three-benchmark-sets" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Three Benchmark Sets</h1>
+<div class="example" data-n="1" data-sub="Vehicle routing with time windows, 25 customers">
+<p class="ihead"><em>Example 1</em> <strong>Vehicle routing with time windows, 25 customers</strong></p>
+<p>On the 56 Solomon instances with 25 customers, pricing is an elementary shortest path with resource constraints, solved by decremental state-space relaxation, and the master LP runs in HiGHS. Every optimum equals the published value. 41 instances
+have an integral root LP. On the 15 with a gap, the joint minimization runs over the routes whose reduced cost is at most <span class="math inline">\(z_{IP}-z_{LP}\)</span>, as 0-1 items, by HiGHS. It certifies 14 of the 15; on R211 the route
+enumeration stopped at 25 million labels, and branch-and-price proves the optimum.</p>
+<table>
+<caption>Solomon instances with 25 customers and a root gap: the routes enumerated, the gap closed at 1%, 10%, 25% and 50% of <span class="math inline">\(\rho^*\)</span> (rounded to the unit), a certificate just above <span
+class="math inline">\(\rho^*\)</span>, and branch-and-price nodes with the most fractional arc and with layers. Source: the generated table <code>tab_solomon</code> of the paper’s experiments package; the paper summarizes it in Tables 6(b) and
+7.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Instance</th>
+<th style="text-align: right;"><span class="math inline">\(z_{LP}\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(z_{IP}\)</span></th>
+<th style="text-align: right;">LP gap (%)</th>
+<th style="text-align: right;">Routes</th>
+<th style="text-align: right;">1%</th>
+<th style="text-align: right;">10%</th>
+<th style="text-align: right;">25%</th>
+<th style="text-align: right;">50%</th>
+<th style="text-align: right;">Certificate</th>
+<th style="text-align: right;">Nodes, most fractional</th>
+<th style="text-align: right;">Nodes, layers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">R102</td>
+<td style="text-align: right;">546.33</td>
+<td style="text-align: right;">547.1</td>
+<td style="text-align: right;">0.14</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1 (+3)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R106</td>
+<td style="text-align: right;">457.30</td>
+<td style="text-align: right;">465.4</td>
+<td style="text-align: right;">1.74</td>
+<td style="text-align: right;">205</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">2 (+24)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R108</td>
+<td style="text-align: right;">396.82</td>
+<td style="text-align: right;">397.3</td>
+<td style="text-align: right;">0.12</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">1 (+5)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R110</td>
+<td style="text-align: right;">438.35</td>
+<td style="text-align: right;">444.1</td>
+<td style="text-align: right;">1.29</td>
+<td style="text-align: right;">166</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">4 (+74)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R111</td>
+<td style="text-align: right;">427.28</td>
+<td style="text-align: right;">428.8</td>
+<td style="text-align: right;">0.35</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2 (+29)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R112</td>
+<td style="text-align: right;">387.05</td>
+<td style="text-align: right;">393.0</td>
+<td style="text-align: right;">1.51</td>
+<td style="text-align: right;">188</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">4 (+35)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R201</td>
+<td style="text-align: right;">460.10</td>
+<td style="text-align: right;">463.3</td>
+<td style="text-align: right;">0.69</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2 (+12)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R204</td>
+<td style="text-align: right;">350.48</td>
+<td style="text-align: right;">355.0</td>
+<td style="text-align: right;">1.27</td>
+<td style="text-align: right;">1,468</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">3 (+47)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R205</td>
+<td style="text-align: right;">390.60</td>
+<td style="text-align: right;">393.0</td>
+<td style="text-align: right;">0.61</td>
+<td style="text-align: right;">394</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2 (+12)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R206</td>
+<td style="text-align: right;">373.60</td>
+<td style="text-align: right;">374.4</td>
+<td style="text-align: right;">0.21</td>
+<td style="text-align: right;">138</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1 (+3)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R207</td>
+<td style="text-align: right;">360.05</td>
+<td style="text-align: right;">361.6</td>
+<td style="text-align: right;">0.43</td>
+<td style="text-align: right;">361</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2 (+24)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R209</td>
+<td style="text-align: right;">364.05</td>
+<td style="text-align: right;">370.7</td>
+<td style="text-align: right;">1.79</td>
+<td style="text-align: right;">2,449</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">3 (+39)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R210</td>
+<td style="text-align: right;">404.18</td>
+<td style="text-align: right;">404.6</td>
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">108</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1 (+3)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">R211</td>
+<td style="text-align: right;">341.33</td>
+<td style="text-align: right;">350.9</td>
+<td style="text-align: right;">2.73</td>
+<td style="text-align: right;">stopped</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">no</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">13 (+354)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC101</td>
+<td style="text-align: right;">406.62</td>
+<td style="text-align: right;">461.1</td>
+<td style="text-align: right;">11.81</td>
+<td style="text-align: right;">1,471</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">211</td>
+<td style="text-align: right;">40 (+589)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Total</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">14 of 15</td>
+<td style="text-align: right;">385</td>
+<td style="text-align: right;">81 (+1,253)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="example" data-n="2" data-sub="Routing with pickup on Sioux Falls">
+<p class="ihead"><em>Example 2</em> <strong>Routing with pickup on Sioux Falls</strong></p>
+<p>On the Sioux Falls network, 30 instances of routing with pickup have 6 to 15 vehicles and 8 to 22 requests, and every plan of each vehicle is listed, so the LP at a node equals converged column generation. 17 have a root LP bound, rounded up,
+below the optimum. Table 4 compares four branching rules on those 17. On the 10 instances with six vehicles, the joint minimization on the cumulative service state, with the multipliers updated between minimizations, proves the optimum on all 10; the
+LP bound alone proves 4.</p>
+<table>
+<caption>Branching rules on the 17 Sioux Falls instances with a root gap. Source: the generated table <code>tab_siouxfalls</code>; the paper summarizes it in Table 7.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Branching rule</th>
+<th style="text-align: right;">Nodes</th>
+<th style="text-align: right;">LP solves</th>
+<th style="text-align: right;">Proven</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Most fractional vehicle–request pair</td>
+<td style="text-align: right;">722</td>
+<td style="text-align: right;">722</td>
+<td style="text-align: right;">17 of 17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Request layers, most fractional</td>
+<td style="text-align: right;">1,768</td>
+<td style="text-align: right;">1,768</td>
+<td style="text-align: right;">17 of 17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Strong branching on vehicle–request pairs</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">2,224</td>
+<td style="text-align: right;">17 of 17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Request layers, chosen by child bounds</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">4,184</td>
+<td style="text-align: right;">17 of 17</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="example" data-n="3" data-sub="Generalized assignment, OR-Library">
+<p class="ihead"><em>Example 3</em> <strong>Generalized assignment, OR-Library</strong></p>
+<p>On the 25 OR-Library instances gap1 to gap5, minimizing the listed costs, pricing is a knapsack per machine. Nine have a positive root LP gap. On all nine, the joint minimization by HiGHS proves the optimum at the root. Algorithm 1 of the paper,
+with merged states, ran on four of the nine and certified all four; on the other five it did not finish within 10 minutes. Table 5 compares five branching rules over all 25 instances.</p>
+<table>
+<caption>Five branching rules on the 25 OR-Library GAP instances, totals. Source: the generated table <code>tab_gap_rules</code>; the paper summarizes it in Table 7. Python, one core; the seconds compare rules, not codes.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Nodes</th>
+<th style="text-align: right;">Pricing problems</th>
+<th style="text-align: right;">Joint minimizations</th>
+<th style="text-align: right;">Seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Most fractional assignment (Savelsbergh 1997)</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">1,256</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Strong branching on assignments</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">3,860</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">24.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Machine layers, chosen by child bounds</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">2,677</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">12.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Most fractional, augmented bound at each node</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">954</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">22.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Machine layers and augmented bound</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">1,514</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">22.3</td>
+</tr>
+</tbody>
+</table>
+<p>The augmented bound at each node cuts the nodes of most-fractional branching from 88 to 41, and with machine layers to 34, at about five times the seconds: each node now solves a joint minimization. The bound buys a smaller tree, not a faster one,
+at this size.</p>
+</div>
+</section>
+<section id="good-to-know" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Good to Know</h1>
+<p><strong>The formulation can make the price enough.</strong> The path-based timetable has no gap where the node-based one has 50%. Before adding a second-order price, write the linking constraints as tightly as the subunits allow.</p>
+<p><strong>Merge and compete.</strong> In routing, two customers who save by riding together do so inside one column, and the pricing problem already sees the saving. The second-order price matters where the interaction is between subunits: two
+vehicles and one passenger, two machines and one task, a yard and the car flow that uses its block (Chapter 3).</p>
+<p><strong>Stages or items.</strong> The dynamic program on the cumulative state takes the subunits as stages. It suits a few subunits that share many totals: machines, yards, facilities. Many identical vehicles suit the other way: routes as 0-1
+items within <span class="math inline">\(z_{UB}-z_{LR}(\mu)\)</span> of the price, and a solver for the joint minimization. On RC101 the vehicle-stage dynamic program did not finish in 12 minutes; with routes as items the bound certifies it.</p>
+<p><strong>Identical vehicles.</strong> With identical vehicles every assignment has a twin, and a bound from prices alone can give two vehicles the same trips. Niu, Zhou and Tian (2018) split the variables so that each vehicle has its own
+multipliers; the second-order price reaches the same goal from the other side, by charging the pair that duplicates a trip.</p>
+</section>
+<section id="more-to-know" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> More to Know</h1>
+<p><strong>The cumulative service state.</strong> The joint minimization of Section 1 need not be written as a matrix. The subunits choose their columns one after another and carry the cumulative use of each linking row, as the single traveler of
+Chapter 1 carried its time. The penalty is paid once, on the final state. The state network is that of Mahmoudi and Zhou (2016) for pickup and delivery, carried across vehicles as in Mahmoudi, Chen and Zhou (2016).</p>
+<p><strong>Where it stops helping.</strong> Where the pairwise costs are the objective itself, as in the quadratic assignment problem, the quadratic penalty is zero on every feasible plan, and the work falls to branching. On the Had instances of
+QAPLIB, branching on the facility whose least child bound is largest needs about a tenth of the nodes of a fixed order, or fewer, and neither rule proves Had18 within 900 seconds (the generated table <code>tab_qap</code>; the paper’s Table 7).</p>
+</section>
+<section id="summary" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Summary</h1>
+<p>When subunits share a linking row, the square of its residual charges pairs of columns. The charge is positive for columns that load the row together and negative for columns that enter it from opposite sides (equations (1) to (3)). On two
+vehicles sharing a passenger and a road, the pairs lift the bound above its floor and certify the optimum at <span class="math inline">\(\rho=8\)</span>, below the threshold 10. On two machines sharing seven tasks, the optimum differs from a stuck
+plan in both machines at once, so the minimum must be joint. On seven classic instances the formulation decides whether there is a gap at all, and where there is one the bound reaches the optimum at the threshold. On Solomon’s instances the bound
+certifies 14 of the 15 with a gap; on Sioux Falls it proves all 10 six-vehicle instances; on the generalized assignment instances it halves the tree at a higher cost per node.</p>
+</section>
+<section id="reference-notes" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Reference Notes</h1>
+<p>The four-customer VRPTW, labeling for shortest paths with resources, and branching on routes are in <em>Branch-and-Price</em> (Desrosiers, Lübbecke, Desaulniers and Gauthier 2026, Chapters 5 and 7). The Solomon instances are those of Solomon
+(1987); pricing follows Righini and Salani (2008) and Feillet et al. (2004), and route enumeration Baldacci, Christofides and Mingozzi (2008). The generalized assignment instances are from the OR-Library (Beasley 1990), with the branch-and-price of
+Savelsbergh (1997). The cumulative service state is that of Mahmoudi and Zhou (2016) and Mahmoudi, Chen and Zhou (2016). The alternating update of one vehicle at a time is that of Yao et al. (2019). Symmetry among identical vehicles is treated by
+Niu, Zhou and Tian (2018). The quadratic assignment instances are from QAPLIB. All numbers are from the paper, <em>Branch and Second-Order Pricing for Closing the Gap in Transportation Networks</em> (Version 8.10), Sections 4 and 6, and from the
+tables its experiments package generates from the run files.</p>
+</section>
+<section id="exercises" class="level1 unnumbered">
+<h1 class="unnumbered">Exercises</h1>
+<div class="exercise" data-n="1" data-sub="Two travelers">
+<p class="exhead"><b>1</b> Two travelers</p>
+<p>In Illustration 1, list the pairs whose priced cost is 14 and their times. Show that at <span class="math inline">\(\rho=1\)</span> the bound is 18, and that the threshold <span class="math inline">\(\rho^*=4\)</span> overstates the penalty
+needed. Which pair sets <span class="math inline">\(\rho_{\min}\)</span>?</p>
+</div>
+<div class="exercise" data-n="2" data-sub="A request served twice">
+<p class="exhead"><b>2</b> A request served twice</p>
+<p>Derive (2) from <span class="math inline">\(x_p^2=x_p\)</span> for 0-1 variables. What does the cross term charge if the passenger of Example 2 is picked up by both vehicles?</p>
+</div>
+<div class="exercise" data-n="3" data-sub="The corrected task price">
+<p class="exhead"><b>3</b> The corrected task price</p>
+<p>In Example 3, fix machine 0’s column. Expand the penalty on the task rows and show that machine 1 faces the price <span class="math inline">\(\mu_j+\rho(2m_j-1)\)</span> for task <span class="math inline">\(j\)</span>.</p>
+</div>
+<div class="exercise" data-n="4" data-sub="Bigger bound, bigger cost">
+<p class="exhead"><b>4</b> Bigger bound, bigger cost</p>
+<p>From Table 5, compute the seconds per node for most-fractional branching with and without the augmented bound. At what cost per joint minimization would the two rules take the same time?</p>
+</div>
+</section>
+<section id="solutions" class="level1 unnumbered">
+<h1 class="unnumbered">Solutions</h1>
+<div class="solution" data-n="1">
+<p><strong>1.</strong> 1256 twice (cost 10, 30 units), 1256 with 13256 (cost 20, 25 units) and 13256 twice (cost 30, 20 units), each priced at 14. At <span class="math inline">\(\rho=1\)</span>: 1256 twice is two units late and costs <span
+class="math inline">\(14+1\cdot4=18\)</span>; the early pairs take their slack and cost 20 and 30; the pairs at 28 cost 18. The bound is 18. The threshold <span class="math inline">\((18-14)/1^2=4\)</span> assumes a pair one unit late; the nearest
+late pair is two units late, so its square is 4 times larger. 1256 twice sets <span class="math inline">\(\rho_{\min}=(18-14)/2^2=1\)</span>.</p>
+</div>
+<div class="solution" data-n="2">
+<p><strong>2.</strong> <span class="math inline">\((x_p+x_{p&#39;}-1)^2=x_p^2+x_{p&#39;}^2+2x_px_{p&#39;}-2x_p-2x_{p&#39;}+1\)</span>, and with <span class="math inline">\(x^2=x\)</span> this is <span
+class="math inline">\(2x_px_{p&#39;}-x_p-x_{p&#39;}+1\)</span>. Multiply by <span class="math inline">\(\rho\)</span>. If both vehicles pick up the passenger, the cross term charges <span class="math inline">\(2\rho\)</span>, which offsets twice the
+lowered price <span class="math inline">\(\rho\)</span> and leaves the plan <span class="math inline">\(\rho\)</span> above a plan with one pickup.</p>
+</div>
+<div class="solution" data-n="3">
+<p><strong>3.</strong> For task <span class="math inline">\(j\)</span> the residual is <span class="math inline">\(m_j+y_j-1\)</span>, with <span class="math inline">\(y_j\)</span> machine 1’s choice. Its square, with <span
+class="math inline">\(y_j^2=y_j\)</span>, is <span class="math inline">\((m_j-1)^2+(2m_j-1)\,y_j\)</span>. The first term does not depend on machine 1. The second adds <span class="math inline">\(\rho(2m_j-1)\)</span> to the price of task <span
+class="math inline">\(j\)</span> for machine 1.</p>
+</div>
+<div class="solution" data-n="4">
+<p><strong>4.</strong> Most fractional: <span class="math inline">\(4.5/88\approx0.051\)</span> seconds per node. With the augmented bound: <span class="math inline">\(22.2/41\approx0.54\)</span> seconds per node, with 36 joint minimizations. The two
+rules take the same time if the 36 joint minimizations cost <span class="math inline">\(4.5\)</span> seconds less the pricing of 41 nodes; at about <span class="math inline">\(0.051\)</span> seconds per node for pricing, that is <span
+class="math inline">\((4.5-41\cdot0.051)/36\approx0.07\)</span> seconds per joint minimization.</p>
+</div>
+</section>
+</main>
+<footer>Second-order pricing teaching series, Version 8.10. The numbers are those of the paper's tables, rebuilt from its run files; the chapter's source is <code>teaching/chapter/</code>.</footer>
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+{
+document.querySelectorAll(".chapter table").forEach(t => { const w = document.createElement("div"); w.className = "tbl"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+if (window.renderMathInElement) renderMathInElement(document.querySelector(".chapter"), {delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false});
+}
+</script>
+</body>
+</html>

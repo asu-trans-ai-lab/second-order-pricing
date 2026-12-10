@@ -1,0 +1,20 @@
+id,tier,region,types,demand,status,commodities,cars,hubs,blocks,sequences,coupling_rows,nonzeros,z,lp_sec,v_or_incumbent,incumbent_source,mip_status,mip_bound,mip_sec,mip_nodes,gap_pct,closed_1pct,exact_1pct,sec_1pct,closed_10pct,exact_10pct,sec_10pct,closed_25pct,exact_25pct,sec_25pct,closed_50pct,exact_50pct,sec_50pct,closed_100pct,exact_100pct,sec_100pct,first_certificate_at,regression
+R01,A regression,SE,Merc,1.0,done,72,68875.0,16,126,380,681,2500,36487013.24566116,0.0051229000091552734,37050548.3242,mip,Optimal,37050548.324200004,0.11403298377990723,1,1.5209898477285302,43.95506911546544,True,1.2208583354949951,70.82501650783463,True,1.084904670715332,92.59727055075125,True,0.7622425556182861,100.0,True,0.5230362415313721,,,,0.5,True
+R02,A regression,SE,Merc,0.5,done,72,34437.5,16,126,380,681,2500,21462309.157894626,0.007329702377319336,22551750.6029,mip,Optimal,22551750.6029,2.7857606410980225,3,4.830850891306317,25.62563241076868,True,0.6054739952087402,63.163284402407925,True,1.7550654411315918,93.163284402408,True,2.1970114707946777,100.0,True,1.668247938156128,,,,0.5,True
+R03,A regression,SE,Merc,2.0,done,72,137750.0,16,126,380,681,2500,68108241.69636667,0.003801584243774414,68388042.6022,mip,Optimal,68388042.6022,0.029233694076538086,1,0.40913717542828565,100.0,True,0.43178796768188477,,,,,,,,,,,,,0.01,True
+R04,A regression,NE,Merc,1.0,done,145,175115.0,36,764,1465,3292,11653,102314062.58460177,0.027602672576904297,103210804.5781,mip,Optimal,103210804.5781,0.32479381561279297,1,0.8688450760207505,44.20727158443953,True,61.62940335273743,84.15259864550852,True,4.519587755203247,99.15259864550828,True,7.371013879776001,100.0,True,8.816311836242676,,,,0.5,True
+R05,A regression,CN,Merc,1.0,done,151,78031.0,29,582,1621,3399,12471,57915991.48649662,0.0548861026763916,58862237.05339995,mip,Optimal,58862237.05339995,8.14370083808899,3,1.607559641413041,11.091337192097438,False,450.0774550437927,76.07158169543813,True,30.594938039779663,91.0715816954377,True,20.965425968170166,100.0,True,23.32562232017517,,,,0.5,True
+R06,B new regions,CS,Merc,1.0,done,117,90941.0,19,234,821,1543,5749,41090145.066366665,0.008735418319702148,41517661.134899996,mip,Optimal,41517661.1349,0.15649652481079102,1,1.0297209834249517,66.21717105804314,True,8.197856426239014,99.01739175299899,True,3.118119716644287,100.0,True,2.3739354610443115,,,,,,,0.25,
+R07,B new regions,W,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R08,C two regions,EAST,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R09,C two regions,CENTRAL,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R10,C two regions,EC,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R11,"D national, Merchandise",US,Merc,0.5,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R12,"D national, Merchandise",US,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R13,"D national, Merchandise",US,Merc,2.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R14,"E national, classified types",US,Merc+Coal+Grai,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R15,"F national, all five types",US,Merc+Coal+Grai+Inte+Auto,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R16,"F national, all five types",US,Merc+Coal+Grai+Inte+Auto,0.5,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R17,"F national, all five types",US,Merc+Coal+Grai+Inte+Auto,2.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R18,G two reclassifications,US,Merc,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+R19,G two reclassifications,US,Merc+Coal+Grai+Inte+Auto,1.0,not started,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

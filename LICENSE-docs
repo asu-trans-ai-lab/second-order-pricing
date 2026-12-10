@@ -1,0 +1,7 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0) (placeholder, to be confirmed by the author)
+
+The paper text, the figures, the teaching guide, the exercises and the playground page in this repository are
+licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Copyright (c) 2026 The authors. The RAS 2026 data fetched by data/fetch_data.py and the OR-Library instances in
+data/instances/ keep the terms of their own sources (MANIFEST.md, Data).

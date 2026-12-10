@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Pricing Explainer</title>
+<meta name="claude:search" content="An interactive explainer and teaching chapter for second-order pricing in branch-and-price, built on the time constrained shortest path problem of the book Branch-and-Price. The reader moves a price and a penalty and watches nine paths on a network, their augmented costs as bars, and the bound climb from 7 to 13. Below it, a textbook-style chapter with illustrations, notes, propositions and exercises. Linked views in the manner of a model explainer.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* VOICE: a textbook's worked example made live; calm, exact, academic.
+   IDEA: the book's TCSPP network as a machine: columns -> priced and squared costs -> the bound, linked like a model explainer.
+   PICTURE: three linked panels (network, cost bars, bound curves) driven by two sliders and a six-step tour.
+   COLOUR and TYPE: white ground, ink text; bound colours of the paper: z_AU blue solid, z_IP rust dashed, z_LP grey dash-dot. Source Serif 4 for reading, Inter for controls.
+   LAYOUT: tool first under a modest title, then the chapter; panels stack below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f6f7f9,#1a2027);--ink:light-dark(#1a1a1a,#e8eaed);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#d9dde2,#2f3740);--blue:light-dark(#1f4e9c,#7aa5e8);--rust:light-dark(#c0571b,#ec8a52);--grey:light-dark(#7f7f7f,#9aa0a6);--fill:light-dark(#d9dce1,#3a424c);--fill2:light-dark(#a9afb8,#58616c);--sq:light-dark(#9db7e3,#3e5f94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+.ui,button,input,label,.chip,.readout,svg text{font-family:Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px max(4vw,16px) 8px;max-width:1360px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
+.top h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0;font-weight:600;text-wrap:balance}
+.top p{margin:0;color:var(--mute);font-size:15px}
+.top nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+</style>
+<header class="top">
+  <h1>Second-order pricing on a constrained shortest path</h1>
+  <p class="ui">Price the time limit, square its residual, and watch the bound go from 7 to 13.</p>
+  <nav class="ui"><a href="#chapter">Chapter 1</a><a href="chapter2.html">Chapter 2</a><a href="chapter3.html">Chapter 3 and the RAS data</a><a href="SOP_Chapter1_TCSPP_v2.pdf">Chapter (PDF)</a><a href="SOP_V8.10_Manuscript.pdf">Paper (PDF)</a><a href="tcspp_numbers.json">Numbers</a></nav>
+</header>
+
+<style>
+.tool{max-width:1360px;margin:0 auto;padding:6px max(4vw,16px) 18px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.slider{display:grid;grid-template-columns:auto minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.slider b{font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:12px 2px 4px}
+.big{font-size:clamp(28px,3vw,40px);font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{font-size:13px;padding:3px 10px;border-radius:20px;border:1px solid var(--line)}
+.chip.cert{border-color:var(--blue);color:var(--blue)}.chip.tie{border-color:var(--rust);color:var(--rust)}
+.sub{font-size:14px;color:var(--mute)}
+.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:8px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative}
+.pn h2{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.pn h2 span{color:var(--mute);font-weight:400}
+.pn svg{display:block;width:100%;height:auto}
+.pn .arrow{position:absolute;right:-13px;top:46%;font:600 18px Inter,sans-serif;color:var(--mute);z-index:2}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chips button{min-height:32px;font-size:12.5px;padding:3px 8px;font-variant-numeric:tabular-nums}
+.chips button.min{border-color:var(--blue);color:var(--blue);font-weight:600}
+.chips button.hov{background:var(--ink);color:var(--bg)}
+.tour{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.tour button{text-align:left;min-height:52px;line-height:1.25}
+.tour button.on,#limits button.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.tour small{display:block;color:var(--mute);font-size:12px}
+.say{margin:10px 2px 0;font-size:17px;min-height:3.2em;max-width:980px}
+.legend{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+@media(max-width:1000px){.panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pn.c3{grid-column:1/-1}.pn .arrow{display:none}}
+@media(max-width:700px){.bar{grid-template-columns:minmax(0,1fr)}.panels{grid-template-columns:minmax(0,1fr)}.tour{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="tool ui" aria-label="Interactive explainer">
+  <div class="bar">
+    <label class="slider">price μ <input id="mu" type="range" min="0" max="5" step="0.01" value="2"><b id="muv">2</b></label>
+    <label class="slider">penalty ρ <input id="rho" type="range" min="0" max="12" step="0.01" value="0"><b id="rhov">0</b></label>
+    <div class="btns" id="limits">
+      <button data-t="14" class="on" title="the limit of the Branch-and-Price book">limit 14 (book)</button>
+      <button data-t="10" title="the limit of Ahuja, Magnanti and Orlin">limit 10 (AMO)</button>
+    </div>
+    <div class="btns">
+      <button data-mu="2" data-rho="" title="the LP price">μ = 2</button>
+      <button data-mu="" data-rho="6" title="the threshold at μ = 2">ρ = 6</button>
+      <button data-mu="2" data-rho="8.08" title="from the incumbent 15">ρ = 8.08</button>
+      <button id="play" title="raise ρ from 0">Play ρ</button>
+    </div>
+  </div>
+  <div class="readout">
+    <span>z<sub>AU</sub>(ρ, μ) =</span><span class="big" id="zval">7</span>
+    <span class="chip" id="status"></span>
+    <span class="sub" id="detail"></span>
+  </div>
+
+  <div class="panels">
+    <div class="pn c1"><h2>Columns <span id="limtxt">9 paths from 1 to 6, limit 14</span></h2>
+      <svg id="net" viewBox="0 0 400 230" role="img" aria-label="The network with arc costs and times"></svg>
+      <div class="chips" id="chips"></div>
+      <div class="legend">Each arc: (cost, time). Blue: the path that attains the bound. Hover a path to follow it across the panels.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+    </div>
+    <div class="pn c2"><h2>Price and square <span>cost + μr + ρr², best slack</span></h2>
+      <svg id="bars" viewBox="0 0 470 330" role="img" aria-label="Each path's augmented cost as a bar"></svg>
+      <div class="legend">Grey: the path's cost. Dark grey: the price charge μr, or a hatched credit when the path is early. Light blue: the square ρr². r is the residual after the best integer slack.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+    </div>
+    <div class="pn c3"><h2>The bound <span>least bar = z<sub>AU</sub></span></h2>
+      <svg id="lr" viewBox="0 0 400 166" role="img" aria-label="The Lagrangian bound against the price"></svg>
+      <svg id="au" viewBox="0 0 400 190" role="img" aria-label="The augmented bound against the penalty"></svg>
+    </div>
+  </div>
+
+  <div class="tour" id="tour"></div>
+  <p class="say" id="say"></p>
+</section>
+
+<style>
+.chapter{max-width:780px;margin:0 auto;padding:30px max(5vw,16px) 70px;border-top:1px solid var(--line)}
+.chapter h1{font-size:28px;line-height:1.15;margin:46px 0 12px;font-weight:600}
+.chapter h1 .header-section-number{color:var(--blue);margin-right:10px}
+.chapter .abstract{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:8px 0 20px}
+.chapter .abstract b{font-family:Inter,sans-serif;font-size:14px}
+.chapter nav#TOC ul{list-style:none;padding:0;columns:2;font-size:15px;font-family:Inter,sans-serif}
+.chapter nav#TOC a{text-decoration:none}
+.ihead{margin:26px 0 6px}.ihead em{color:var(--ink)}
+.illustration,.example{border-left:3px solid var(--line);padding-left:16px;margin:10px 0 18px}
+.note{font-size:16px}
+.prop{margin:16px 0}.prop p{font-style:italic}.prop strong{font-style:normal}
+.proof .qed{float:right}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:2px 0 6px;margin:18px 0;font-size:16px}
+.algohead{font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.exhead{color:var(--blue);margin:20px 0 4px;font-family:Inter,sans-serif;font-size:15px}
+.acrohead{font-family:Inter,sans-serif;font-weight:600;font-size:14px;margin:0}
+.chapter figure{margin:22px 0;text-align:center;counter-increment:fig}
+.chapter figure img{max-width:100%;height:auto;background:#fff;border-radius:4px}
+.chapter figcaption{font-size:14.5px;text-align:left;color:var(--mute);margin-top:6px}
+.chapter figcaption::before{content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+.chapter table{border-collapse:collapse;margin:14px 0;font-size:14.5px;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+.chapter .tbl{overflow-x:auto}
+.chapter th,.chapter td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chapter thead th{border-bottom:1.5px solid var(--ink)}
+.chapter caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:4px;counter-increment:tab;white-space:normal}
+.chapter caption::before{content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.chapter .math.display{display:block;overflow-x:auto;overflow-y:hidden}
+.chapter code{font-size:14px}
+.tryit{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tryit button{min-height:34px;font-size:13px;margin:2px 4px 2px 0}
+.chapter{counter-reset:fig tab}
+footer{max-width:780px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
+</style>
+<main class="chapter" id="chapter">
+  <h1 style="margin-top:10px">Chapter 1. Second-Order Pricing on a Constrained Shortest Path</h1>
+  <p class="sub ui">Chapter 1 of a teaching series. The constrained shortest path of Ahuja, Magnanti and Orlin (1993, Chapter 16) and the TCSPP of <i>Branch-and-Price</i> (Desrosiers, Lübbecke, Desaulniers and Gauthier 2026, Chapters 6 and 7). Version 8.10, December 10, 2026. <a href="SOP_Chapter1_TCSPP_v2.pdf">PDF</a>.</p>
+  <div class="abstract"><b>Abstract</b> <p>Two textbooks teach Lagrangian relaxation on the same six-node network. With the limit 10 of Ahuja, Magnanti and Orlin, the price alone finds the optimum. With the limit 14 of <em>Branch-and-Price</em>, it does not: we return to the problem where
+Chapters 6 and 7 of that book leave it. The Lagrangian dual stops at 7, the optimum is 13, and the branch-and-bound tree takes five nodes to close the gap. We keep the master’s price and change one thing in the pricing problem: the residual of the
+time constraint is charged by its price and also by its square. Because times are integers, a late path is late by at least one unit, so a finite penalty closes the gap at the root node, and the path that attains the bound with zero residual proves
+itself optimal. The square is a cost on the time used at the end of the path, so the pricing problem stays a label-setting algorithm on (node, time). Every number in the chapter is printed by one script.</p></div>
+  <ul>
+<li><a href="#introduction" id="toc-introduction">Introduction</a></li>
+<li><a href="#where-the-price-stops" id="toc-where-the-price-stops"><span class="toc-section-number">1</span> Where the Price Stops</a></li>
+<li><a href="#squaring-the-residual" id="toc-squaring-the-residual"><span class="toc-section-number">2</span> Squaring the Residual</a></li>
+<li><a href="#a-finite-penalty-is-enough" id="toc-a-finite-penalty-is-enough"><span class="toc-section-number">3</span> A Finite Penalty Is Enough</a></li>
+<li><a href="#pricing-with-the-square" id="toc-pricing-with-the-square"><span class="toc-section-number">4</span> Pricing with the Square</a></li>
+<li><a href="#at-a-node-of-the-tree" id="toc-at-a-node-of-the-tree"><span class="toc-section-number">5</span> At a Node of the Tree</a></li>
+<li><a href="#good-to-know" id="toc-good-to-know"><span class="toc-section-number">6</span> Good to Know</a></li>
+<li><a href="#more-to-know" id="toc-more-to-know"><span class="toc-section-number">7</span> More to Know</a></li>
+<li><a href="#examples" id="toc-examples"><span class="toc-section-number">8</span> Examples</a></li>
+<li><a href="#summary" id="toc-summary"><span class="toc-section-number">9</span> Summary</a></li>
+<li><a href="#reference-notes" id="toc-reference-notes"><span class="toc-section-number">10</span> Reference Notes</a></li>
+<li><a href="#exercises" id="toc-exercises">Exercises</a></li>
+<li><a href="#solutions" id="toc-solutions">Solutions</a></li>
+</ul>
+  <div class="acronyms">
+<p class="acrohead">Notation</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">In the book</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">TCSPP</td>
+<td style="text-align: left;">time constrained shortest path problem</td>
+<td style="text-align: left;">TCSPP</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ISP</td>
+<td style="text-align: left;">integer subproblem (pricing problem)</td>
+<td style="text-align: left;">ISP</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(z_{IP}\)</span></td>
+<td style="text-align: left;">optimal value of the integer program, 13</td>
+<td style="text-align: left;"><span class="math inline">\(z^\star_{ILP}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(z_{LP}\)</span></td>
+<td style="text-align: left;">optimal value of the master LP, 7</td>
+<td style="text-align: left;"><span class="math inline">\(z^\star_{MP}=z^\star_{LDP}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(\mu\)</span></td>
+<td style="text-align: left;">price of a time unit over the limit, <span class="math inline">\(\mu\ge0\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(-\pi_7\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(z_{LR}(\mu)\)</span></td>
+<td style="text-align: left;">Lagrangian bound at the price <span class="math inline">\(\mu\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(LR(\pi_7)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(r\)</span></td>
+<td style="text-align: left;">residual of the time constraint, <span class="math inline">\(t_p+s-14\)</span></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(s\)</span></td>
+<td style="text-align: left;">slack of the time constraint, an integer <span class="math inline">\(\ge 0\)</span></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(\rho\)</span></td>
+<td style="text-align: left;">penalty on the square of the residual</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(z_{AU}(\rho,\mu)\)</span></td>
+<td style="text-align: left;">augmented bound</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(\delta\)</span></td>
+<td style="text-align: left;">least size of a nonzero residual, 1 here</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: left;">threshold <span class="math inline">\((z_{IP}-z_{LR}(\mu))/\delta^2\)</span></td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(UB\)</span></td>
+<td style="text-align: left;">value of the incumbent</td>
+<td style="text-align: left;"><span class="math inline">\(UB\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="introduction" class="level1 unnumbered">
+<h1 class="unnumbered">Introduction</h1>
+<p>Two textbooks teach Lagrangian relaxation on the same small network. A traveler goes from node 1 to node 6 of Figure 1(a); each arc has a cost and a time. Ahuja, Magnanti and Orlin (1993, Chapter 16) allow 10 time units. They use the problem to
+teach the Lagrangian bounding principle: price the time, solve a shortest path, and the priced cost is a lower bound; when the priced shortest path meets the limit exactly, it is optimal. With 10 units this happens, and the price alone solves the
+problem. Desrosiers, Lübbecke, Desaulniers and Gauthier (2026) allow 14 units and follow the problem through two chapters of <em>Branch-and-Price</em>. In Chapter 6 the master problem of this time constrained shortest path problem is solved by column
+generation in five iterations (Illustration 6.1), its Lagrangian function is drawn as the lower envelope of nine lines (Illustration 6.4), and the subgradient algorithm climbs toward its top in 80 iterations (Illustration 6.7). All three stop at the
+same value, <span class="math inline">\(z^\star_{LDP}=z^\star_{MP}=7\)</span>. The optimum is 13. Illustration 6.6 records the gap with the incumbent <span class="math inline">\(UB=15\)</span>: the relative gap <span
+class="math inline">\((UB-LB)/UB\)</span> is 53.3%, and the book says plainly that the Lagrangian dual alone will not close it. Example 7.1 closes it by branch-and-bound, in five nodes.</p>
+<p>This chapter starts at that point and changes one thing. The master problem, its rows and its prices stay as they are. In the pricing problem, the residual of the time constraint is charged twice: once by its price, as before, and once by its
+square. A price adds up over columns, one column at a time; the square of a residual does not, because a path is late or early as a whole. With integer times a late path is at least one unit late, and a finite penalty lifts the bound from 7 to 13 at
+the root node. The path that attains 13 with zero residual is then optimal, with no branching.</p>
+<p><strong>Where the problem arises.</strong> A time constrained shortest path is the pricing problem of crew pairing and of vehicle routing with time windows (<em>Branch-and-Price</em>, Chapter 5). It is also the problem of one train that must run
+within a time budget, or of one driver within the hours of service. In every case a master problem prices the shared limits, and the pricing problem returns one column at a time. Chapter 2 of this series takes the second-order price to such
+transportation problems; Chapter 3 takes it to railroad blocking.</p>
+<p>We use the network, the numbers and the path names of <em>Branch-and-Price</em>: 1256 is the path 1-2-5-6. The paper that this chapter teaches uses four letters for the paths that matter, and we keep them beside the numbers: L = 1256 is one unit
+late, L<span class="math inline">\(&#39;\)</span> = 1246 is four units late, E = 13256 is four units early, and O = 13246, one unit early, is the optimum. The book prices the time constraint with <span class="math inline">\(\pi_7\le0\)</span>; we
+write <span class="math inline">\(\mu=-\pi_7\ge0\)</span>, so the book’s <span class="math inline">\(\pi_7=-2\)</span> is our <span class="math inline">\(\mu=2\)</span>.</p>
+<p>The ideas are not all new, and we say which are. The penalty on the square of a residual is the augmented Lagrangian of Hestenes (1969) and Powell (1969), treated at length by Bertsekas (1982). That a finite penalty closes the gap of a pure
+integer program is the result of Feizollahi, Ahmed and Sun (2017). What the paper adds is reading this bound at the LP prices of a node of the branch-and-price tree, computing the joint minimization by a dynamic program on the cumulative use of each
+linking constraint, merging states without losing the bound, and the algorithm that sets the penalty from the incumbent. This chapter teaches the first and the last on the TCSPP; the others appear in More to Know.</p>
+<p>Section 1 shows when the price is enough, with the limit 10, and why it stops at 7 with the limit 14. Section 2 squares the residual. Section 3 shows why a finite penalty is enough. Section 4 prices with the square by label setting. Section 5 sets
+the penalty from the incumbent at a node and compares the result with the book’s tree. Good to Know, More to Know and Examples follow, as in <em>Branch-and-Price</em>, then a Summary, Reference Notes and Exercises, as in Ahuja, Magnanti and
+Orlin.</p>
+<p>The script <code>tcspp.py</code>, beside this chapter, prints every number used here. It needs only the Python standard library and computes with exact fractions.</p>
+</section>
+<section id="where-the-price-stops" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Where the Price Stops</h1>
+<p>The integer program is <span class="math display">\[
+z_{IP}=\min\Big\{\sum_{(i,j)\in A}c_{ij}x_{ij}\;:\;\sum_{(i,j)\in A}t_{ij}x_{ij}\le 14,\;\; x \text{ a path from 1 to 6}\Big\}. \tag{1}
+\]</span> The time constraint is the linking constraint; the paths from 1 to 6 are the columns. A path <span class="math inline">\(p\)</span> has cost <span class="math inline">\(c_p\)</span> and time <span class="math inline">\(t_p\)</span>. We
+write its residual against the limit as <span class="math display">\[
+r = t_p + s - 14,\qquad s\in\{0,1,2,\dots\}, \tag{2}
+\]</span> where the slack <span class="math inline">\(s\)</span> is an integer because the times are. A path within the limit may keep its spare time as slack and so reach <span class="math inline">\(r=0\)</span>; a late path cannot.</p>
+<figure>
+<img src="figs/fig01_two_panels.png" style="width:100.0%"
+alt="(a) The network of the TCSPP, each arc labeled (cost, time); the thick path is the optimum 13246 (O). (b) The nine paths at their residual r=t_p-14 and cost. An early path may keep its spare time as slack and slide right to r=0 at the same cost, as 13246 does." />
+<figcaption aria-hidden="true">(a) The network of the TCSPP, each arc labeled (cost, time); the thick path is the optimum 13246 (O). (b) The nine paths at their residual <span class="math inline">\(r=t_p-14\)</span> and cost. An early path may keep
+its spare time as slack and slide right to <span class="math inline">\(r=0\)</span> at the same cost, as 13246 does.</figcaption>
+</figure>
+<p>Relaxing the time constraint with the price <span class="math inline">\(\mu\ge0\)</span> gives the Lagrangian bound <span class="math display">\[
+z_{LR}(\mu)=\min_{p}\; c_p+\mu\,(t_p-14). \tag{3}
+\]</span> With <span class="math inline">\(\mu\ge0\)</span> the best slack in (3) is <span class="math inline">\(s=0\)</span>, so an early path is credited for its spare time. This is the book’s Lagrangian function, <span
+class="math inline">\(LR(\pi_7)=\min_p c_p+(14-t_p)\pi_7\)</span>, with <span class="math inline">\(\mu=-\pi_7\)</span>.</p>
+<div class="prop" data-n="1" kind="Property" data-sub="Lagrangian bounding principle">
+<p><strong>Property 1 (Lagrangian bounding principle).</strong> For every <span class="math inline">\(\mu\ge0\)</span>, <span class="math inline">\(z_{LR}(\mu)\le z_{IP}\)</span>. If a path attains <span class="math inline">\(z_{LR}(\mu)\)</span>,
+meets the limit, and has <span class="math inline">\(\mu\,(t_p-14)=0\)</span>, it is optimal.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> For a path within the limit, <span class="math inline">\(\mu(t_p-14)\le0\)</span>, so its cost is at least its priced cost, which is at least <span class="math inline">\(z_{LR}(\mu)\)</span>; hence <span
+class="math inline">\(z_{IP}\ge z_{LR}(\mu)\)</span>. A path that attains <span class="math inline">\(z_{LR}(\mu)\)</span> with <span class="math inline">\(\mu(t_p-14)=0\)</span> costs exactly <span class="math inline">\(z_{LR}(\mu)\le
+z_{IP}\)</span>, and it is feasible; so it is optimal. <span class="qed">□</span></p>
+</div>
+<p>Property 1 is the bounding principle and the optimality test of Ahuja, Magnanti and Orlin (1993, Chapter 16), written for this problem.</p>
+<div class="illustration" data-n="1" data-sub="The limit 10">
+<p class="ihead"><em>Illustration 1</em> <strong>The limit 10</strong></p>
+<p>Take the limit 10 of Ahuja, Magnanti and Orlin. Each path is now the line <span class="math inline">\(c_p+\mu(t_p-10)\)</span>. The lower envelope of the nine lines rises from 3 at <span class="math inline">\(\mu=0\)</span> to 15 at <span
+class="math inline">\(\mu=2\)</span>, and it stays at 15 up to <span class="math inline">\(\mu=4.5\)</span>. On that range the cheapest priced path is 13256, which takes exactly 10 units. Its residual is 0, so by Property 1 it is optimal, at cost 15.
+The price alone has solved the problem.</p>
+<p>Figure 2 shows why, on one board of times and costs. The LP bound at a limit <span class="math inline">\(T\)</span> is the height at <span class="math inline">\(T\)</span> of the lower convex hull of the nine points <span
+class="math inline">\((t_p,c_p)\)</span>: the cheapest mixture of paths whose average time is <span class="math inline">\(T\)</span>. The integer optimum at <span class="math inline">\(T\)</span> is the cheapest point at or left of <span
+class="math inline">\(T\)</span>. At <span class="math inline">\(T=10\)</span> the hull has a corner, 13256, and the two curves meet: there is no gap. At <span class="math inline">\(T=14\)</span> the limit falls between the corners 13256 (time 10)
+and 1256 (time 15). The hull gives 7, the mixture <span class="math inline">\(0.8\cdot1256+0.2\cdot13256\)</span>, while the best path within 14 is 13246 at 13, above the hull. The rest of the chapter is about this case.</p>
+</div>
+<figure>
+<img src="figs/ch_limits.png" style="width:72.0%"
+alt="The LP bound and the integer optimum as the limit moves. Grey dots: the nine paths at their time and cost. Grey dash-dot: the lower convex hull, which is the LP bound z_{LP}(T) at the limit T. Rust dashed: the integer optimum z_{IP}(T), the cheapest path within T. At the limit 10 of Ahuja, Magnanti and Orlin they meet at 15; at the limit 14 of Branch-and-Price the LP bound is 7 and the optimum is 13." />
+<figcaption aria-hidden="true">The LP bound and the integer optimum as the limit moves. Grey dots: the nine paths at their time and cost. Grey dash-dot: the lower convex hull, which is the LP bound <span class="math inline">\(z_{LP}(T)\)</span> at
+the limit <span class="math inline">\(T\)</span>. Rust dashed: the integer optimum <span class="math inline">\(z_{IP}(T)\)</span>, the cheapest path within <span class="math inline">\(T\)</span>. At the limit 10 of Ahuja, Magnanti and Orlin they meet
+at 15; at the limit 14 of <em>Branch-and-Price</em> the LP bound is 7 and the optimum is 13.</figcaption>
+</figure>
+<div class="illustration" data-n="2" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 2</em> <strong>TCSPP (cont.)</strong></p>
+<p>Table 1 lists the nine paths of the network in the order of the book’s Table 6.2. Each path is a line <span class="math inline">\(c_p+\mu(t_p-14)\)</span> in the price, of slope equal to its residual at <span class="math inline">\(s=0\)</span>.
+Figure 3 draws the nine lines; it is the book’s Figure 6.9 seen in a mirror, since <span class="math inline">\(\mu=-\pi_7\)</span>.</p>
+<table>
+<caption>The nine paths from node 1 to node 6, with the limit 14. The names in the second column are those of the paper.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Path</th>
+<th style="text-align: left;">Name</th>
+<th style="text-align: right;">Cost <span class="math inline">\(c_p\)</span></th>
+<th style="text-align: right;">Time <span class="math inline">\(t_p\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(t_p-14\)</span></th>
+<th style="text-align: left;">Line <span class="math inline">\(c_p+\mu(t_p-14)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1246</td>
+<td style="text-align: left;">L<span class="math inline">\(&#39;\)</span></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;"><span class="math inline">\(3+4\mu\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1256</td>
+<td style="text-align: left;">L</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;"><span class="math inline">\(5+\mu\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">12456</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;"><span class="math inline">\(14\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">13246</td>
+<td style="text-align: left;">O</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;"><span class="math inline">\(-1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(13-\mu\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">13256</td>
+<td style="text-align: left;">E</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;"><span class="math inline">\(-4\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(15-4\mu\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">132456</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;"><span class="math inline">\(-5\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(24-5\mu\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1346</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;"><span class="math inline">\(16+3\mu\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">13456</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;"><span class="math inline">\(-1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(27-\mu\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1356</td>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;"><span class="math inline">\(-6\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(24-6\mu\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The lower envelope of the nine lines is the Lagrangian bound. It has four pieces: <span class="math display">\[
+z_{LR}(\mu)=\begin{cases} 3+4\mu, &amp; 0\le\mu\le 2/3 \quad(1246),\\ 5+\mu, &amp; 2/3\le\mu\le 2 \quad(1256),\\ 15-4\mu, &amp; 2\le\mu\le 4.5 \quad(13256),\\ 24-6\mu, &amp; \mu\ge 4.5 \quad(1356).\end{cases} \tag{4}
+\]</span> Its top is <span class="math inline">\(z_{LR}(2)=7\)</span>, where 1256 and 13256 tie. This is <span class="math inline">\(z_{LP}\)</span>. The path 13246 never reaches the envelope: its line <span class="math inline">\(13-\mu\)</span> lies
+above <span class="math inline">\(5+\mu\)</span> for <span class="math inline">\(\mu&lt;4\)</span> and above <span class="math inline">\(15-4\mu\)</span> for <span class="math inline">\(\mu&gt;2/3\)</span>.</p>
+</div>
+<figure>
+<img src="figs/ch_lines.png" style="width:78.0%"
+alt="The Lagrangian function of the TCSPP: one line c_p+\mu(t_p-14) per path, named at its right end, and their lower envelope z_{LR}(\mu), grey dash-dot, with breakpoints at \mu=2/3, 2 and 4.5. Its top, 7 at \mu=2, is far below the optimum 13 (rust dashed) and the book’s incumbent 15 (dotted). Mirror image of the book’s Figures 6.9 and 6.10, with \mu=-\pi_7." />
+<figcaption aria-hidden="true">The Lagrangian function of the TCSPP: one line <span class="math inline">\(c_p+\mu(t_p-14)\)</span> per path, named at its right end, and their lower envelope <span class="math inline">\(z_{LR}(\mu)\)</span>, grey
+dash-dot, with breakpoints at <span class="math inline">\(\mu=2/3\)</span>, 2 and 4.5. Its top, 7 at <span class="math inline">\(\mu=2\)</span>, is far below the optimum 13 (rust dashed) and the book’s incumbent 15 (dotted). Mirror image of the
+book’s Figures 6.9 and 6.10, with <span class="math inline">\(\mu=-\pi_7\)</span>.</figcaption>
+</figure>
+<p class="tryit"><button class="set" data-mu="0" data-rho="0">μ = 0, ρ = 0</button> <button class="set" data-mu="2" data-rho="0">μ = 2, ρ = 0</button> Move the price in the explainer at the top of the page and watch which path is cheapest.</p>
+<p>The master LP finds the same 7 from the other side. Its solution mixes two paths: <span class="math display">\[
+0.8\cdot 1256+0.2\cdot 13256:\qquad \text{time } 0.8\cdot15+0.2\cdot10=14,\qquad \text{cost } 0.8\cdot5+0.2\cdot15=7. \tag{5}
+\]</span> These are the values <span class="math inline">\(\lambda_{1256}=0.8\)</span> and <span class="math inline">\(\lambda_{13256}=0.2\)</span> of the book’s Table 6.1. On average the mixture meets the limit exactly. No traveler can drive it.</p>
+<div class="illustration" data-n="3" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 3</em> <strong>TCSPP (cont.)</strong></p>
+<p>Figure 1(b) puts each path at its residual and its cost. A price <span class="math inline">\(\mu\)</span> is a straight ruler of slope <span class="math inline">\(-\mu\)</span> laid under all nine points; its height at <span
+class="math inline">\(r=0\)</span> is <span class="math inline">\(z_{LR}(\mu)\)</span>, because a point <span class="math inline">\((r,c_p)\)</span> lies on or above the ruler of height <span class="math inline">\(z\)</span> exactly when <span
+class="math inline">\(c_p+\mu r\ge z\)</span>. Figure 4(a) shows the ruler at <span class="math inline">\(\mu=0\)</span>, 1 and 2, as high as the points allow: 3, 6 and 7.</p>
+<p>The best ruler rests on 1256 at <span class="math inline">\(r=1\)</span> and on 13256 at <span class="math inline">\(r=-4\)</span>. Between them, at <span class="math inline">\(r=-1\)</span>, its height is <span
+class="math inline">\(7+2=9\)</span>. The optimum 13246 sits at <span class="math inline">\(r=-1\)</span> with cost 13, four units above the ruler. To touch 13246, a straight ruler would have to pass above 1256 or above 13256. So no price reaches 13:
+the gap is the distance from the chord through 1256 and 13256 up to 13246.</p>
+</div>
+<figure>
+<img src="figs/fig02_price.png" style="width:100.0%"
+alt="The price on the TCSPP. (a) Rulers of slope -\mu at \mu=0, 1 and 2, each as high as the points allow; their heights at r=0 are 3, 6 and 7. (b) z_{LR}(\mu) again, as the lower envelope of one line per path; its top, z_{LP}=7 at \mu=2, is the value of the mixture 0.8\cdot1256+0.2\cdot13256, the open circle in (a)." />
+<figcaption aria-hidden="true">The price on the TCSPP. (a) Rulers of slope <span class="math inline">\(-\mu\)</span> at <span class="math inline">\(\mu=0\)</span>, 1 and 2, each as high as the points allow; their heights at <span
+class="math inline">\(r=0\)</span> are 3, 6 and 7. (b) <span class="math inline">\(z_{LR}(\mu)\)</span> again, as the lower envelope of one line per path; its top, <span class="math inline">\(z_{LP}=7\)</span> at <span
+class="math inline">\(\mu=2\)</span>, is the value of the mixture <span class="math inline">\(0.8\cdot1256+0.2\cdot13256\)</span>, the open circle in (a).</figcaption>
+</figure>
+<div class="note" data-n="1" data-sub="What the price cannot see">
+<p><em>Note 1 (What the price cannot see.)</em> A price adds up over the columns of a plan, one column at a time. It charges 1256 for one unit late and credits 13256 for four units early, and on the mixture (5) the charge and the credit cancel. The
+price has no way to know that the plan is a mixture. This is not a defect of column generation or of the subgradient algorithm: the book’s three methods agree on 7 because 7 is the best that any price can certify.</p>
+</div>
+</section>
+<section id="squaring-the-residual" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Squaring the Residual</h1>
+<p>Keep the price and add the square of the residual, with the slack chosen together with the path: <span class="math display">\[
+z_{AU}(\rho,\mu)=\min_{p,\;s\in\{0,1,\dots\}}\; c_p+\mu\,r+\rho\,r^2,\qquad r=t_p+s-14. \tag{6}
+\]</span> On a whole path the square charges a unit late in full: 1256 pays <span class="math inline">\(\rho\cdot1^2\)</span>, and 1246 pays <span class="math inline">\(\rho\cdot4^2\)</span>. An early path chooses its slack: 13246 may keep <span
+class="math inline">\(r=-1\)</span> and be credited <span class="math inline">\(\mu\)</span>, or raise <span class="math inline">\(r\)</span> to 0 and pay nothing; it takes whichever is cheaper.</p>
+<div class="prop" data-n="1">
+<p><strong>Proposition 1.</strong> For every <span class="math inline">\(\rho\ge0\)</span> and <span class="math inline">\(\mu\ge0\)</span>, <span class="math inline">\(z_{LR}(\mu)\le z_{AU}(\rho,\mu)\le z_{IP}\)</span>. As a function of <span
+class="math inline">\(\rho\)</span>, <span class="math inline">\(z_{AU}(\rho,\mu)\)</span> is nondecreasing and concave.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> For every path and slack, <span class="math inline">\(\mu r\ge\mu(t_p-14)\)</span> because <span class="math inline">\(\mu\ge0\)</span> and <span class="math inline">\(s\ge0\)</span>, and <span class="math inline">\(\rho
+r^2\ge0\)</span>; so every term of (6) is at least <span class="math inline">\(c_p+\mu(t_p-14)\ge z_{LR}(\mu)\)</span>. The optimal path with the slack that brings its residual to 0 is one of the choices in (6), and it costs <span
+class="math inline">\(z_{IP}\)</span>; so the minimum is at most <span class="math inline">\(z_{IP}\)</span>. Each choice in (6) is a nondecreasing line in <span class="math inline">\(\rho\)</span> with slope <span
+class="math inline">\(r^2\ge0\)</span>, and the minimum of such lines is nondecreasing and concave. <span class="qed">□</span></p>
+</div>
+<div class="illustration" data-n="4" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 4</em> <strong>TCSPP (cont.)</strong></p>
+<p>Fix <span class="math inline">\(\mu=2\)</span>, the LP price. Table 2 gives each path’s least augmented cost (6) for five penalties, with the residual it chooses. At <span class="math inline">\(\rho=0\)</span> the table is the Lagrangian bound:
+1256 and 13256 tie at 7. At <span class="math inline">\(\rho=2\)</span>, 13256 can no longer afford its credit: four units early cost it <span class="math inline">\(-8+2\cdot16=24\)</span>, more than the 0 it pays with slack 4, so it moves to <span
+class="math inline">\(r=0\)</span> and costs 15. The late path 1256 cannot move; it pays <span class="math inline">\(7+\rho\)</span>. The bound rises 9, 11, 13 at <span class="math inline">\(\rho=2\)</span>, 4, 6.</p>
+<table>
+<caption>Least augmented cost <span class="math inline">\(c_p+2r+\rho r^2\)</span> of each path at <span class="math inline">\(\mu=2\)</span>, with the residual it chooses in brackets. Bold: the minimizers.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Path</th>
+<th style="text-align: right;"><span class="math inline">\(\rho=0\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\rho=2\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\rho=4\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\rho=6\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\rho=8.08\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1246 (L<span class="math inline">\(&#39;\)</span>)</td>
+<td style="text-align: right;">11 [4]</td>
+<td style="text-align: right;">43 [4]</td>
+<td style="text-align: right;">75 [4]</td>
+<td style="text-align: right;">107 [4]</td>
+<td style="text-align: right;">140.3 [4]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1256 (L)</td>
+<td style="text-align: right;"><strong>7</strong> [1]</td>
+<td style="text-align: right;"><strong>9</strong> [1]</td>
+<td style="text-align: right;"><strong>11</strong> [1]</td>
+<td style="text-align: right;"><strong>13</strong> [1]</td>
+<td style="text-align: right;">15.08 [1]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">12456</td>
+<td style="text-align: right;">14 [0]</td>
+<td style="text-align: right;">14 [0]</td>
+<td style="text-align: right;">14 [0]</td>
+<td style="text-align: right;">14 [0]</td>
+<td style="text-align: right;">14 [0]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">13246 (O)</td>
+<td style="text-align: right;">11 [<span class="math inline">\(-1\)</span>]</td>
+<td style="text-align: right;">13 [0]</td>
+<td style="text-align: right;">13 [0]</td>
+<td style="text-align: right;"><strong>13</strong> [0]</td>
+<td style="text-align: right;"><strong>13</strong> [0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">13256 (E)</td>
+<td style="text-align: right;"><strong>7</strong> [<span class="math inline">\(-4\)</span>]</td>
+<td style="text-align: right;">15 [0]</td>
+<td style="text-align: right;">15 [0]</td>
+<td style="text-align: right;">15 [0]</td>
+<td style="text-align: right;">15 [0]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">132456</td>
+<td style="text-align: right;">14 [<span class="math inline">\(-5\)</span>]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1346</td>
+<td style="text-align: right;">22 [3]</td>
+<td style="text-align: right;">40 [3]</td>
+<td style="text-align: right;">58 [3]</td>
+<td style="text-align: right;">76 [3]</td>
+<td style="text-align: right;">94.72 [3]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">13456</td>
+<td style="text-align: right;">25 [<span class="math inline">\(-1\)</span>]</td>
+<td style="text-align: right;">27 [0]</td>
+<td style="text-align: right;">27 [0]</td>
+<td style="text-align: right;">27 [0]</td>
+<td style="text-align: right;">27 [0]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">1356</td>
+<td style="text-align: right;">12 [<span class="math inline">\(-6\)</span>]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+<td style="text-align: right;">24 [0]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(z_{AU}(\rho,2)\)</span></td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">13</td>
+</tr>
+</tbody>
+</table>
+<p>Figure 5(a) draws the same thing on the board of Figure 1(b). The straight ruler of Figure 4(a) is bent: flat on the early side, where slack is free, and curving down on the late side by <span class="math inline">\(\rho r^2\)</span>. As <span
+class="math inline">\(\rho\)</span> grows the bent ruler rises, still resting on 1256; at <span class="math inline">\(\rho=6\)</span> it touches 13246 too. Figure 5(b) draws each path as a line in <span class="math inline">\(\rho\)</span> and the
+bound as their lower envelope.</p>
+</div>
+<figure>
+<img src="figs/fig03_penalty.png" style="width:100.0%"
+alt="The penalty on the TCSPP at \mu=2. (a) The ruler of Figure 4(a), bent by \rho=2, 4 and 6: flat on the early side, curved down on the late side. Each bent ruler rests on 1256 (L); at \rho=6 it also touches 13246 (O), at its slack. (b) Each path as a line in \rho, and z_{AU}(\rho,2) in blue; it meets z_{IP}=13 at \rho^*=6." />
+<figcaption aria-hidden="true">The penalty on the TCSPP at <span class="math inline">\(\mu=2\)</span>. (a) The ruler of Figure 4(a), bent by <span class="math inline">\(\rho=2\)</span>, 4 and 6: flat on the early side, curved down on the late side.
+Each bent ruler rests on 1256 (L); at <span class="math inline">\(\rho=6\)</span> it also touches 13246 (O), at its slack. (b) Each path as a line in <span class="math inline">\(\rho\)</span>, and <span class="math inline">\(z_{AU}(\rho,2)\)</span>
+in blue; it meets <span class="math inline">\(z_{IP}=13\)</span> at <span class="math inline">\(\rho^*=6\)</span>.</figcaption>
+</figure>
+<p class="tryit"><button class="set" data-mu="2" data-rho="2">μ = 2, ρ = 2</button> <button class="set" data-mu="2" data-rho="4">μ = 2, ρ = 4</button> <button class="set" data-mu="2" data-rho="6">μ = 2, ρ = 6</button> Each button sets the explainer above to a column of Table 2.</p>
+<div class="note" data-n="2" data-sub="No factor one half">
+<p><em>Note 2 (No factor one half.)</em> Hestenes, Powell and Bertsekas write the penalty as <span class="math inline">\((\rho/2)r^2\)</span>, because it then has derivative <span class="math inline">\(\rho r\)</span> and the multiplier update reads
+<span class="math inline">\(\mu\leftarrow\mu+\rho r\)</span>. We write <span class="math inline">\(\rho r^2\)</span>, so that the threshold of Section 3 reads <span class="math inline">\((z_{IP}-z_{LR}(\mu))/\delta^2\)</span> with no factor 2. With
+<span class="math inline">\((\rho/2)r^2\)</span> the threshold of the TCSPP is 12, as in the older labs of the repository.</p>
+</div>
+<div class="note" data-n="3" data-sub="Mixtures do not pay">
+<p><em>Note 3 (Mixtures do not pay.)</em> Charge the square on the mixture (5) instead of on whole paths. The average residual is <span class="math inline">\(0.8\cdot1+0.2\cdot(-4)=0\)</span>, so a penalty on the average residual charges nothing, and
+over mixtures the bound stays at 7 for every <span class="math inline">\(\rho\)</span>. Figure 6(a) draws the penalty over the shares of 1256 and 13246 at <span class="math inline">\(\rho=7\)</span>: a bowl whose bottom, 8.7, lies at fractional
+shares, below 13. The square closes the gap only because (6) charges each whole path: 0.8 of 1256 is not a path. The gain is on 0-1 choices, and on 0-1 choices only.</p>
+</div>
+<figure>
+<img src="figs/fig04_bowl_landscape.png" style="width:100.0%"
+alt="The penalty on the shares, and the bound in two stages. (a) The penalty over the shares of 1256 (L) and 13246 (O) at \mu=2 and \rho=7: a bowl; the thick ring is the level 13, and its bottom, 8.7, lies at the fractional shares 0.5 and 0.36. (b) z_{AU}(\rho,\mu) over the price and the penalty: along \mu at \rho=0 it climbs to z_{LP}=7, where 1256 and 13256 tie; along \rho at \mu=2 it climbs to z_{IP}=13, where 1256 and 13246 tie, and stays there." />
+<figcaption aria-hidden="true">The penalty on the shares, and the bound in two stages. (a) The penalty over the shares of 1256 (L) and 13246 (O) at <span class="math inline">\(\mu=2\)</span> and <span class="math inline">\(\rho=7\)</span>: a bowl;
+the thick ring is the level 13, and its bottom, 8.7, lies at the fractional shares 0.5 and 0.36. (b) <span class="math inline">\(z_{AU}(\rho,\mu)\)</span> over the price and the penalty: along <span class="math inline">\(\mu\)</span> at <span
+class="math inline">\(\rho=0\)</span> it climbs to <span class="math inline">\(z_{LP}=7\)</span>, where 1256 and 13256 tie; along <span class="math inline">\(\rho\)</span> at <span class="math inline">\(\mu=2\)</span> it climbs to <span
+class="math inline">\(z_{IP}=13\)</span>, where 1256 and 13246 tie, and stays there.</figcaption>
+</figure>
+</section>
+<section id="a-finite-penalty-is-enough" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> A Finite Penalty Is Enough</h1>
+<p>Let <span class="math inline">\(\delta\)</span> be the least size of a nonzero residual over all choices of path and slack. With integer times, every residual is an integer, so <span class="math inline">\(\delta\ge1\)</span>; in the TCSPP <span
+class="math inline">\(\delta=1\)</span>, the residual of 1256.</p>
+<div class="prop" data-n="2">
+<p><strong>Proposition 2.</strong> Let <span class="math display">\[
+\rho^*=\frac{z_{IP}-z_{LR}(\mu)}{\delta^2}. \tag{7}
+\]</span> For every <span class="math inline">\(\rho\ge\rho^*\)</span>, <span class="math inline">\(z_{AU}(\rho,\mu)=z_{IP}\)</span>. For every <span class="math inline">\(\rho&gt;\rho^*\)</span>, every minimizer of (6) has <span
+class="math inline">\(r=0\)</span>, and its path is optimal.</p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> The proof takes three steps.</p>
+<ol type="1">
+<li><em>A nonzero residual is at least one step.</em> A choice with <span class="math inline">\(r\ne0\)</span> has <span class="math inline">\(r^2\ge\delta^2\)</span>.</li>
+<li><em>A nonzero residual costs at least <span class="math inline">\(\rho\delta^2\)</span> above the Lagrangian bound.</em> Every choice has <span class="math inline">\(c_p+\mu r\ge z_{LR}(\mu)\)</span> (proof of Proposition 1), so a choice with
+<span class="math inline">\(r\ne0\)</span> costs at least <span class="math inline">\(z_{LR}(\mu)+\rho\delta^2\)</span>.</li>
+<li><em>At the threshold, a nonzero residual costs at least the optimum.</em> For <span class="math inline">\(\rho\ge\rho^*\)</span>, step 2 gives every choice with <span class="math inline">\(r\ne0\)</span> a cost of at least <span
+class="math inline">\(z_{LR}(\mu)+\rho^*\delta^2=z_{IP}\)</span>.</li>
+</ol>
+<p>A choice with <span class="math inline">\(r=0\)</span> is a path within the limit, so it costs at least <span class="math inline">\(z_{IP}\)</span>, and the optimal path with its slack costs exactly <span class="math inline">\(z_{IP}\)</span>.
+Hence <span class="math inline">\(z_{AU}(\rho,\mu)=z_{IP}\)</span>. For <span class="math inline">\(\rho&gt;\rho^*\)</span> the inequality of step 3 is strict, so no choice with <span class="math inline">\(r\neq0\)</span> attains the minimum.
+<span class="qed">□</span></p>
+</div>
+<div class="illustration" data-n="5" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 5</em> <strong>TCSPP (cont.)</strong></p>
+<p>At the LP price, <span class="math inline">\(z_{LR}(2)=7\)</span>, so <span class="math display">\[
+\rho^*=\frac{13-7}{1^2}=6.
+\]</span> At <span class="math inline">\(\rho=6\)</span>, 1256 costs <span class="math inline">\(7+6\cdot1^2=13\)</span> and ties with 13246, which costs 13 with slack 1 (Table 2). For every <span class="math inline">\(\rho&gt;6\)</span>, 13246 is
+the only minimizer. Its residual is 0, so it meets the limit, and its cost equals the bound: the bound and a feasible path agree, and the path is optimal. Below 6, 1256 costs <span class="math inline">\(7+\rho&lt;13\)</span>, so at <span
+class="math inline">\(\mu=2\)</span> no smaller penalty reaches 13: here the threshold (7) is exact.</p>
+</div>
+<p>The threshold says how much penalty is enough. The next proposition says how much of the gap a smaller penalty closes.</p>
+<div class="prop" data-n="3">
+<p><strong>Proposition 3.</strong> Let <span class="math inline">\(\mu\)</span> be a price with <span class="math inline">\(z_{LR}(\mu)=z_{LP}\)</span>, and <span class="math inline">\(0\le\rho\le\rho^*\)</span>. Then <span class="math display">\[
+z_{AU}(\rho,\mu)-z_{LP}\;\ge\;\frac{\rho}{\rho^*}\,\big(z_{IP}-z_{LP}\big). \tag{8}
+\]</span></p>
+</div>
+<div class="proof">
+<p><em>Proof.</em> By Proposition 1, <span class="math inline">\(z_{AU}(\cdot,\mu)\)</span> is concave; it equals <span class="math inline">\(z_{LP}\)</span> at <span class="math inline">\(\rho=0\)</span> and <span
+class="math inline">\(z_{IP}\)</span> at <span class="math inline">\(\rho=\rho^*\)</span> by Proposition 2. A concave function lies above its chord, and the chord from <span class="math inline">\((0,z_{LP})\)</span> to <span
+class="math inline">\((\rho^*,z_{IP})\)</span> is the right-hand side of (8) plus <span class="math inline">\(z_{LP}\)</span>. <span class="qed">□</span></p>
+</div>
+<p>On the TCSPP the bound at <span class="math inline">\(\mu=2\)</span> is <span class="math inline">\(7+\rho\)</span> up to <span class="math inline">\(\rho=6\)</span>: it lies on the chord, and (8) holds with equality. A third of the threshold
+closes a third of the gap.</p>
+<div class="illustration" data-n="6" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 6</em> <strong>TCSPP (cont.)</strong></p>
+<p>What if the price is not the LP price? The subgradient algorithm of the book’s Illustration 6.7 starts at <span class="math inline">\(\pi_7=0\)</span>, where <span class="math inline">\(LR(0)=3\)</span>. Table 3 gives, for several prices, the
+threshold (7) and the least penalty at which the bound actually reaches 13; Figure 7 draws both.</p>
+<table>
+<caption>The threshold <span class="math inline">\(\rho^*(\mu)=(13-z_{LR}(\mu))/1^2\)</span> and the least penalty with <span class="math inline">\(z_{AU}(\rho,\mu)=13\)</span>.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><span class="math inline">\(\mu\)</span></th>
+<th style="text-align: right;">0</th>
+<th style="text-align: right;">0.5</th>
+<th style="text-align: right;">2/3</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">1.5</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">2.5</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(z_{LR}(\mu)\)</span></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">17/3</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6.5</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;"><span class="math inline">\(-1\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(\rho^*(\mu)\)</span></td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">22/3</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">6.5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">least <span class="math inline">\(\rho\)</span></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">7.5</td>
+<td style="text-align: right;">22/3</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">6.5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+<p>Two things are read from the table. First, the threshold is least at the LP price. It is <span class="math inline">\(z_{IP}-z_{LR}(\mu)\)</span> over <span class="math inline">\(\delta^2\)</span>, and the LP price is where <span
+class="math inline">\(z_{LR}\)</span> is greatest. Second, the threshold is a guarantee, not always the least penalty. Between <span class="math inline">\(\mu=2/3\)</span> and 2 the Lagrangian bound is set by 1256, one unit late, and the guarantee is
+exact. Outside that range it is set by a path four or six units from the limit: 1246 below <span class="math inline">\(2/3\)</span>, 13256 and then 1356 above 2. Step 1 of the proof assumes that the path in question is only <span
+class="math inline">\(\delta\)</span> from the limit, so it overstates what these paths need. Early paths such as 13256 escape the square altogether by their slack. At every price in the table the least penalty is set by 1256, which costs <span
+class="math inline">\(5+\mu+\rho\)</span> and must reach 13: <span class="math inline">\(\rho=8-\mu\)</span>.</p>
+</div>
+<figure>
+<img src="figs/ch_threshold.png" style="width:62.0%"
+alt="The threshold \rho^*(\mu) of Proposition 2 (black, dashed, open squares) and the least penalty at which z_{AU}(\rho,\mu) reaches 13 (blue, filled circles), against the price. They agree for 2/3\le\mu\le2, where the Lagrangian bound is set by 1256, one unit late. The threshold is least at the LP price \mu=2." />
+<figcaption aria-hidden="true">The threshold <span class="math inline">\(\rho^*(\mu)\)</span> of Proposition 2 (black, dashed, open squares) and the least penalty at which <span class="math inline">\(z_{AU}(\rho,\mu)\)</span> reaches 13 (blue, filled
+circles), against the price. They agree for <span class="math inline">\(2/3\le\mu\le2\)</span>, where the Lagrangian bound is set by 1256, one unit late. The threshold is least at the LP price <span class="math inline">\(\mu=2\)</span>.</figcaption>
+</figure>
+<p class="tryit"><button class="set" data-mu="0" data-rho="8">μ = 0, ρ = 8</button> <button class="set" data-mu="4" data-rho="4">μ = 4, ρ = 4</button> Off the LP price: the bound still reaches 13, at the penalty that 1256 sets.</p>
+</section>
+<section id="pricing-with-the-square" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Pricing with the Square</h1>
+<p>The book’s pricing problem for the TCSPP is a shortest path with reduced arc costs <span class="math inline">\(c_{ij}+\mu t_{ij}\)</span> (Chapter 6), or a shortest path with a time resource when the limit is kept in the subproblem (Chapter 5 and
+its Exercise 5.9). The square <span class="math inline">\(\rho(t_p+s-14)^2\)</span> is not a sum over arcs. But it depends on the path only through one number, the time used at node 6. So we keep that number as the state of a label, exactly as the
+resource time is kept in a labeling algorithm, and charge the square once, at the end: <span class="math display">\[
+z_{AU}(\rho,\mu)=\min_{n}\;\Big[F(n)+g(n)\Big],\qquad g(n)=\min_{s\ge0}\;\mu\,(n+s-14)+\rho\,(n+s-14)^2, \tag{9}
+\]</span> where <span class="math inline">\(F(n)\)</span> is the least cost of a path that reaches node 6 having used time <span class="math inline">\(n\)</span>, and <span class="math inline">\(g(n)\)</span> is the terminal cost. <span
+class="math inline">\(F\)</span> comes from label setting on the pairs (node, time used); <span class="math inline">\(g\)</span> is computed once for each <span class="math inline">\(n\)</span>.</p>
+<div class="illustration" data-n="7" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 7</em> <strong>TCSPP (cont.)</strong></p>
+<p>Label setting from node 1 creates 21 labels (node, time). At node 6 there are eight, one for each time at which a path arrives:</p>
+<table>
+<caption>Labels at node 6 and their totals with the terminal cost (9). At time 13 the label of 13456 (cost 27) is dominated by that of 13246.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Time <span class="math inline">\(n\)</span> at node 6</th>
+<th style="text-align: right;">8</th>
+<th style="text-align: right;">9</th>
+<th style="text-align: right;">10</th>
+<th style="text-align: right;">13</th>
+<th style="text-align: right;">14</th>
+<th style="text-align: right;">15</th>
+<th style="text-align: right;">17</th>
+<th style="text-align: right;">18</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(F(n)\)</span></td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">path</td>
+<td style="text-align: right;">1356</td>
+<td style="text-align: right;">132456</td>
+<td style="text-align: right;">13256</td>
+<td style="text-align: right;">13246</td>
+<td style="text-align: right;">12456</td>
+<td style="text-align: right;">1256</td>
+<td style="text-align: right;">1346</td>
+<td style="text-align: right;">1246</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(F(n)+g(n)\)</span> at <span class="math inline">\(\mu=2\)</span>, <span class="math inline">\(\rho=6\)</span></td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;"><strong>13</strong></td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;"><strong>13</strong></td>
+<td style="text-align: right;">76</td>
+<td style="text-align: right;">107</td>
+</tr>
+</tbody>
+</table>
+<p>At <span class="math inline">\(\mu=2\)</span> and <span class="math inline">\(\rho=6\)</span> the terminal cost is 0 for <span class="math inline">\(n\le14\)</span>, where the slack brings the residual to 0, and <span
+class="math inline">\(2(n-14)+6(n-14)^2\)</span> for <span class="math inline">\(n&gt;14\)</span>: 8 at <span class="math inline">\(n=15\)</span>, 60 at 17, 104 at 18. The least total is 13, at <span class="math inline">\(n=13\)</span> and at <span
+class="math inline">\(n=15\)</span>: the tie of Illustration 5 seen in the labels. Figure 8 draws the labels on the state network.</p>
+<p>The usual dominance rule still holds. Because the slack is free, <span class="math inline">\(g(n)\)</span> is nondecreasing in <span class="math inline">\(n\)</span>: a later arrival has fewer slacks to choose from. So a label with no more time
+and no more cost than another at the same node dominates it, and five of the eight labels at node 6 survive, at times 8, 10, 13, 15 and 18.</p>
+</div>
+<figure>
+<img src="figs/fig05_state_network.png" style="width:100.0%"
+alt="The cumulative service state of the TCSPP. (a) The state network: node against the time used so far; every arc moves right by its time, and grey dots are the states reached. 13256 (E), 13246 (O), 1256 (L) and 1246 (L&#39;) end at node 6 at times 10, 13, 15 and 18; the dashed line is the limit, 14. (b) At node 6, with \mu=2 and \rho=6: filled dots are the priced costs F(n)+\mu(n-14), the dark curve is what the slack and the square add to them, and open dots are the sums F(n)+g(n); 13246 and 1256 tie at 13. (c), (d) The final states merged into cells (More to Know): each shaded band is a cell, valued at the least cost in it plus the least terminal charge in it. Two cells give only 7; four cells give 13." />
+<figcaption aria-hidden="true">The cumulative service state of the TCSPP. (a) The state network: node against the time used so far; every arc moves right by its time, and grey dots are the states reached. 13256 (E), 13246 (O), 1256 (L) and 1246
+(L<span class="math inline">\(&#39;\)</span>) end at node 6 at times 10, 13, 15 and 18; the dashed line is the limit, 14. (b) At node 6, with <span class="math inline">\(\mu=2\)</span> and <span class="math inline">\(\rho=6\)</span>: filled dots are
+the priced costs <span class="math inline">\(F(n)+\mu(n-14)\)</span>, the dark curve is what the slack and the square add to them, and open dots are the sums <span class="math inline">\(F(n)+g(n)\)</span>; 13246 and 1256 tie at 13. (c), (d) The final
+states merged into cells (More to Know): each shaded band is a cell, valued at the least cost in it plus the least terminal charge in it. Two cells give only 7; four cells give 13.</figcaption>
+</figure>
+<div class="note" data-n="4" data-sub="Nothing changes in the master">
+<p><em>Note 4 (Nothing changes in the master.)</em> The square lives in the pricing problem. The master keeps its rows, its columns and its prices, and no row is added for the penalty. Branching rules on arcs or on paths act on the pricing network as
+before; the label setting simply runs on the network that the node leaves.</p>
+</div>
+</section>
+<section id="at-a-node-of-the-tree" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> At a Node of the Tree</h1>
+<p>The threshold (7) needs <span class="math inline">\(z_{IP}\)</span>, which is what we are looking for. At a node we use the incumbent instead. Set <span class="math display">\[
+\rho=1.01\,\frac{UB-z_{LR}(\mu)}{\delta^2}. \tag{10}
+\]</span> By step 2 of the proof of Proposition 2, every choice with a residual then costs more than <span class="math inline">\(UB\)</span>. One minimization (6) ends the node in one of two ways. Either <span class="math inline">\(z_{AU}\ge
+UB\)</span>, and the node is pruned. Or the minimizer has <span class="math inline">\(r=0\)</span> and costs less than <span class="math inline">\(UB\)</span>; it is then a feasible path, every other choice costs at least as much, and it is optimal
+at the node.</p>
+<p>The incumbent may come from another branch and lie below the optimum of this node. Then the first case occurs, and the minimizer may have a residual: the bound proves that the node cannot improve on <span class="math inline">\(UB\)</span>, and it
+gives no plan at the node, nor does it need to. Only when <span class="math inline">\(\rho\)</span> is above the node’s own threshold (7), with the node’s optimum in place of <span class="math inline">\(UB\)</span>, is every minimizer a path with
+zero residual.</p>
+<div class="algo" title="Algorithm 1: The augmented bound at one node">
+<p class="algohead">Algorithm 1: The augmented bound at one node</p>
+<div class="line-block"><strong>algorithm</strong> augmented bound at a node;<br />
+<strong>begin</strong><br />
+    solve the master LP at the node; let <span class="math inline">\(\mu\)</span> be its price;<br />
+    <strong>if</strong> <span class="math inline">\(z_{LR}(\mu)\ge UB\)</span> <strong>then</strong> prune the node <strong>and stop</strong>;<br />
+    <span class="math inline">\(\rho:=1.01\,(UB-z_{LR}(\mu))/\delta^2\)</span>;<br />
+    compute <span class="math inline">\(z_{AU}(\rho,\mu)\)</span> and a minimizer by label setting on (node, time) with the terminal cost (9);<br />
+    <strong>if</strong> <span class="math inline">\(z_{AU}\ge UB\)</span> <strong>then</strong> prune the node<br />
+    <strong>else</strong> make the minimizer, whose residual is 0, the incumbent: it is optimal at the node;<br />
+<strong>end;</strong></div>
+</div>
+<div class="illustration" data-n="8" data-sub="TCSPP (cont.)">
+<p class="ihead"><em>Illustration 8</em> <strong>TCSPP (cont.)</strong></p>
+<p>The book’s Illustration 6.6 records the incumbent <span class="math inline">\(UB=15\)</span>, from the feasible path 13256. At the root, <span class="math inline">\(z_{LR}(2)=7\)</span>, so <span class="math display">\[
+\rho=1.01\cdot\frac{15-7}{1^2}=8.08.
+\]</span> The last column of Table 2 gives the minimization: 13246 costs 13 with slack 1, and the next choice is 12456 at 14. The bound is 13, its only minimizer has zero residual, and 13 is less than 15: 13246 is optimal, and the root node is
+closed. The incumbents that the book meets along the way do the same: <span class="math inline">\(UB=14\)</span> (12456, found at node BB1) gives <span class="math inline">\(\rho=7.07\)</span>, and <span class="math inline">\(UB=24\)</span> (1356,
+found by the subgradient algorithm in its second iteration) gives <span class="math inline">\(\rho=17.17\)</span>; both give 13 at 13246.</p>
+<p>Figure 9 sets this beside the tree of the book’s Example 7.1. The tree branches first on <span class="math inline">\(x_{13}+x_{32}\)</span>, then on <span class="math inline">\(x_{12}\)</span>, and finds 13 at its fourth node, BB3, after five
+nodes in all. Both arguments rest on the same fact, that a path is a whole. The tree separates 13246 from the mixture of 1256 and 13256 by arcs; the square separates it by time, because 1256 is one whole unit late.</p>
+<p>Suppose instead that this were a child node and a sibling had left the incumbent <span class="math inline">\(UB=10\)</span>, below the node’s optimum 13. Then <span class="math inline">\(\rho=1.01\cdot(10-7)=3.03\)</span>, and the bound is <span
+class="math inline">\(7+3.03=10.03\)</span>, attained by 1256, which is late. The node is pruned, correctly: nothing in it costs less than 10. The late minimizer is not a plan, and the pruning does not need one.</p>
+</div>
+<figure>
+<img src="figs/ch_tree.png" style="width:100.0%"
+alt="(a) The branch-and-bound tree of the book’s Example 7.1 (its Figure 7.16 and Table 7.3): five nodes, the optimum 13 found at BB3. (b) The root node with the augmented bound: the same price \mu=2, the penalty \rho=8.08 from the incumbent 15, and the bound 13 attained by 13246 with zero residual." />
+<figcaption aria-hidden="true">(a) The branch-and-bound tree of the book’s Example 7.1 (its Figure 7.16 and Table 7.3): five nodes, the optimum 13 found at BB3. (b) The root node with the augmented bound: the same price <span
+class="math inline">\(\mu=2\)</span>, the penalty <span class="math inline">\(\rho=8.08\)</span> from the incumbent 15, and the bound 13 attained by 13246 with zero residual.</figcaption>
+</figure>
+<p class="tryit"><button class="set" data-mu="2" data-rho="8.08">μ = 2, ρ = 8.08 from UB = 15</button> The bound is 13 and 13246 is its only minimizer.</p>
+<div class="note" data-n="5" data-sub="Why 1.01">
+<p><em>Note 5 (Why 1.01.)</em> At the threshold itself a choice with a residual can tie with the optimum, as 1256 ties with 13246 at <span class="math inline">\(\rho=6\)</span>. A label-setting algorithm that back-tracks one minimizer may then return
+the late path, which proves nothing. A penalty just above the node’s own threshold leaves only choices with zero residual at the minimum. When the incumbent lies below the node’s optimum, the factor does not make the minimizer feasible, and it does
+not have to: the node is pruned.</p>
+</div>
+</section>
+<section id="good-to-know" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Good to Know</h1>
+<p><strong>The slack must be an integer.</strong> With a continuous slack, 13246 can stop at a small negative residual: at <span class="math inline">\(\mu=2\)</span> its best is <span class="math inline">\(r=-1/\rho\)</span>, at cost <span
+class="math inline">\(13-1/\rho\)</span>. The bound is then 12.83 at <span class="math inline">\(\rho=6\)</span>, 12.92 at 12, 12.96 at 24 and 12.99 at 100, and it never reaches 13. The residuals near 0 are what <span
+class="math inline">\(\delta\)</span> excludes. In a problem with real data, scale the data to integers or use the least nonzero residual that the data allow.</p>
+<p><strong>The penalty is set once, and the price stays at the LP price.</strong> The method of multipliers of Hestenes, Powell and Bertsekas updates the price after each minimization, <span class="math inline">\(\mu\leftarrow\mu+2\rho r\)</span> in
+our scaling, and increases <span class="math inline">\(\rho\)</span> along a sequence. Here there is no sequence. The aim is a bound at one node, and Proposition 2 says one minimization at the LP price is enough when <span
+class="math inline">\(\rho\)</span> is large enough.</p>
+<p><strong>The LP price makes the threshold least.</strong> Illustration 6 shows why the price should not move: <span class="math inline">\(z_{LR}\)</span> is greatest at the LP price, so the guaranteed threshold is least there.</p>
+<p><strong>The square is a cost on a resource.</strong> With one traveler and one constraint, the square is a terminal cost on the time used, and the pricing problem is the book’s labeling algorithm with one more line at the end. The dominance rule
+survives because the slack makes the terminal cost nondecreasing in the resource.</p>
+<p><strong>A large penalty is not a numerical risk in itself.</strong> The penalty multiplies <span class="math inline">\(r^2\)</span>, an integer, and is compared with costs. In the TCSPP it is 8.08 against costs up to 27. The difficulty of the
+method lies elsewhere, in the joint minimization when several subunits share a constraint.</p>
+</section>
+<section id="more-to-know" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> More to Know</h1>
+<p><strong>Several subunits: prices on pairs.</strong> When several subunits share a linking constraint, its residual is the sum of their residuals, and the square of a sum is not a sum of squares. For two subunits, <span class="math display">\[
+\rho\,(r_1+r_2)^2=\rho r_1^2+\rho r_2^2+2\rho\,r_1r_2. \tag{11}
+\]</span> The first two terms are charged to each subunit alone, as in Section 4. The cross term <span class="math inline">\(2\rho r_1 r_2\)</span> is a price on the pair: it charges two late subunits more than the sum of their own squares, and it
+credits a late subunit paired with an early one. This is the second-order price of the paper’s title. With 0-1 choices it reads, for two columns <span class="math inline">\(p\)</span> and <span class="math inline">\(p&#39;\)</span> that may both
+serve a request that must be served once, <span class="math display">\[
+\rho\,(x_p+x_{p&#39;}-1)^2=2\rho\,x_px_{p&#39;}-\rho\,(x_p+x_{p&#39;})+\rho, \tag{12}
+\]</span> where the linear terms lower the price of the request and the cross term is paid only when both columns are chosen.</p>
+<p><strong>The joint minimization.</strong> The minimization (6) over several subunits is a quadratic semi-assignment problem. It need not be formed as a matrix. The subunits choose their columns one after another and carry the cumulative use of each
+linking constraint, as the single traveler carried its time in Section 4. This is a dynamic program on the cumulative service state; the terminal cost is charged once, on the total.</p>
+<p><strong>One subunit at a time does not reach the joint minimum.</strong> A search that changes one subunit at a time, as the alternating direction method of multipliers does (Yao et al. 2019), stops at a plan where every single change costs more.
+Under a large penalty every single change that breaks the constraint is expensive, so the search stops above the joint minimum; the paper’s Example 5 has an optimum that differs from such a stopping point in six subunits at once (Figure 10).</p>
+<p><strong>Merged states.</strong> When the cumulative states are too many, states can be merged into cells. A cell keeps the least cost of the paths that reach it and is charged the least penalty its box of uses allows. Its value is then never above
+that of any state in it, so the merged minimum is still a lower bound, between <span class="math inline">\(z_{LR}(\mu)\)</span> and <span class="math inline">\(z_{AU}\)</span>. This is the state-space relaxation of Christofides, Mingozzi and Toth
+(1981). Figure 8(c) and (d) show it on the TCSPP: with two cells at node 6 the bound is 7, and with four it is 13. Which constraints are kept exact decides the bound, not how many cells are kept (Figure 11).</p>
+<figure>
+<img src="figs/fig12_single_and_groups.png" style="width:100.0%"
+alt="Why the minimization must be joint: the share of 40 random starting plans from which a search that moves a few subunits at a time stops above the joint minimum. (a) The paper’s Examples 5 and 4 at \rho=1.01\rho^*: 1 to 4 subunits at a time, and groups of subunits in turn. (b) One subunit at a time on classic instances." />
+<figcaption aria-hidden="true">Why the minimization must be joint: the share of 40 random starting plans from which a search that moves a few subunits at a time stops above the joint minimum. (a) The paper’s Examples 5 and 4 at <span
+class="math inline">\(\rho=1.01\rho^*\)</span>: 1 to 4 subunits at a time, and groups of subunits in turn. (b) One subunit at a time on classic instances.</figcaption>
+</figure>
+<figure>
+<img src="figs/fig15_envelope.png" style="width:72.0%"
+alt="The paper’s Example 5, a four-yard railroad blocking line: the gap closed by the merged bound as the penalty grows. Blue: the exact dynamic program, z_{AU}. The merged bounds are drawn in teal, purple and black, each rule with its own line and marker. Keeping the flow constraints exact loses nothing; merging them whole stops far below." />
+<figcaption aria-hidden="true">The paper’s Example 5, a four-yard railroad blocking line: the gap closed by the merged bound as the penalty grows. Blue: the exact dynamic program, <span class="math inline">\(z_{AU}\)</span>. The merged bounds are
+drawn in teal, purple and black, each rule with its own line and marker. Keeping the flow constraints exact loses nothing; merging them whole stops far below.</figcaption>
+</figure>
+</section>
+<section id="examples" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Examples</h1>
+<div class="example" data-n="1" data-sub="Two travelers">
+<p class="ihead"><em>Example 1</em> <strong>Two travelers</strong></p>
+<p>Two travelers cross the TCSPP network and share 28 time units. A plan is a pair of paths; its residual is <span class="math inline">\(t_1+t_2+s-28\)</span>. With the price <span class="math inline">\(\mu=2\)</span> each traveler’s priced cost is
+at least 7, so the Lagrangian bound of a pair is 14. Three pairs reach it: 1256 with 13256 (cost 20, time 25), 1256 twice (cost 10, time 30) and 13256 twice (cost 30, time 20). At <span class="math inline">\(\rho=4\)</span> the square lifts them. The
+pair 1256 twice is two units late, and the square costs <span class="math inline">\(4\cdot2^2=16\)</span>, so the pair rises to 30; the two early pairs take their slack and pay their cost, 20 and 30. The pairs that use exactly 28 units, 1256 with
+13246 and 1246 with 13256, cost 18 and stay at 18, which is the optimum of the pair problem. Figure 12 draws the cumulative state after each traveler.</p>
+<p>The cross term of (11) is visible in 1256 twice: each traveler alone is one unit late and would pay <span class="math inline">\(\rho=4\)</span>; together they pay <span class="math inline">\(\rho(1+1)^2=16\)</span>, of which <span
+class="math inline">\(2\rho\cdot1\cdot1=8\)</span> is the price on the pair.</p>
+</div>
+<figure>
+<img src="figs/fig06_two_travelers.png" style="width:100.0%"
+alt="Two travelers sharing 28 time units, \mu=2, \rho=4. (a) The state after each traveler; every grey line is one traveler’s path. (b) At the end: filled dots are the priced costs of the pairs, the dark curve is the terminal cost, and open dots are their sums. The three pairs priced at 14 are lifted to 30, 20 and 30; the pairs that use 28 stay at 18." />
+<figcaption aria-hidden="true">Two travelers sharing 28 time units, <span class="math inline">\(\mu=2\)</span>, <span class="math inline">\(\rho=4\)</span>. (a) The state after each traveler; every grey line is one traveler’s path. (b) At the end:
+filled dots are the priced costs of the pairs, the dark curve is the terminal cost, and open dots are their sums. The three pairs priced at 14 are lifted to 30, 20 and 30; the pairs that use 28 stay at 18.</figcaption>
+</figure>
+<div class="example" data-n="2" data-sub="Railroad blocking">
+<p class="ihead"><em>Example 2</em> <strong>Railroad blocking</strong></p>
+<p>In railroad blocking, the subunits are the shipments of a region, a column is a sequence of blocks for one shipment, and the linking constraints are the capacities of the yards and of the blocks. The paper computes the augmented bound at the LP
+prices of the root on four benchmark sets and on regions of the 2026 RAS problem-solving competition data. Figure 13 shows, for every instance with a root gap, the share of the LP gap closed at a tenth of the threshold, at half of it and at the
+threshold; Figure 14 shows the nodes of branch-and-bound with the LP bound and with the augmented bound. The numbers are in Section 6 of the paper and in its experiments package.</p>
+</div>
+<figure>
+<img src="figs/fig16_takeaway.png" style="width:100.0%"
+alt="The share of the LP gap closed at the root, at the LP prices, on every instance with a root gap (the paper’s Figure 11). Blue: the augmented bound at 0.1\rho^* (triangle), 0.5\rho^* (square) and \rho^* (filled circle). Black cross: the root of HiGHS after presolve and cuts, where it was run. Right: the LP gap in % of z_{IP}." />
+<figcaption aria-hidden="true">The share of the LP gap closed at the root, at the LP prices, on every instance with a root gap (the paper’s Figure 11). Blue: the augmented bound at <span class="math inline">\(0.1\rho^*\)</span> (triangle), <span
+class="math inline">\(0.5\rho^*\)</span> (square) and <span class="math inline">\(\rho^*\)</span> (filled circle). Black cross: the root of HiGHS after presolve and cuts, where it was run. Right: the LP gap in % of <span
+class="math inline">\(z_{IP}\)</span>.</figcaption>
+</figure>
+<figure>
+<img src="figs/fig14_nodes.png" style="width:100.0%" alt="Nodes of branch-and-bound with the LP bound (open) and with the augmented bound (filled), log scale (the paper’s Figure 14)." />
+<figcaption aria-hidden="true">Nodes of branch-and-bound with the LP bound (open) and with the augmented bound (filled), log scale (the paper’s Figure 14).</figcaption>
+</figure>
+</section>
+<section id="summary" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Summary</h1>
+<p>The price of a linking constraint gives a lower bound, the Lagrangian bound, and a test of optimality: a priced minimizer that is feasible and has a zero priced term is optimal (Property 1). With the limit 10 the test succeeds at <span
+class="math inline">\(\mu=2\)</span>. With the limit 14 the best price gives 7, which is the LP bound, and no price reaches the optimum 13, because the optimum lies above the lower convex hull of the paths’ times and costs (Figure 2).</p>
+<p>Adding the square of the residual to the priced cost charges each whole path for its own distance from the limit; a mixture escapes the square, a path cannot. With integer times a late path is at least one unit late, so the penalty <span
+class="math inline">\((z_{IP}-z_{LR}(\mu))/\delta^2=6\)</span> lifts the bound to 13 (Proposition 2), and a smaller penalty closes at least its share of the gap (Proposition 3). The square depends only on the time used at the end of the path, so
+pricing stays a label-setting algorithm with one more cost at the end. At a node, the incumbent sets the penalty, and one minimization prunes the node or finds its optimum (Algorithm 1). On the TCSPP the root node closes; the book’s branch-and-bound
+took five nodes.</p>
+</section>
+<section id="reference-notes" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Reference Notes</h1>
+<p>The TCSPP of this chapter is the running example of Desrosiers, Lübbecke, Desaulniers and Gauthier (2026): Illustrations 6.1 to 6.7 for the master problem, the Lagrangian function and the subgradient algorithm, and Example 7.1 for its
+branch-and-bound tree. The network is that of Ahuja, Magnanti and Orlin (1993, Figure 16.1), there with the limit 10. Labeling algorithms for shortest paths with resource constraints are in Chapter 5 of the book and in Irnich and Desaulniers
+(2005).</p>
+<p>The augmented Lagrangian, with the square of the residual added to the Lagrangian, is due to Hestenes (1969) and Powell (1969); Bertsekas (1982) is the standard account of it and of the method of multipliers. For integer programs, Feizollahi,
+Ahmed and Sun (2017) prove that a finite penalty closes the duality gap of a pure integer program; Proposition 2 is that result in the form used here, with the threshold read at the LP prices of a node. Guignard (2003) surveys Lagrangean relaxation,
+including augmented and proximal forms for integer programs.</p>
+<p>The cumulative state is the state of resource-constrained labeling, and merging states while keeping a lower bound is the state-space relaxation of Christofides, Mingozzi and Toth (1981). A search that updates one subunit at a time is the
+alternating direction method of multipliers as used by Yao et al. (2019) for vehicle routing. Stronger lower bounds that let branch-and-bound guarantee optimality in train timetabling are in Zhou and Zhong (2007). When identical vehicles make the
+selections symmetric, Niu, Zhou and Tian (2018) split the variables so that each vehicle has its own multipliers.</p>
+<p>The paper taught by this chapter is <em>Branch and Second-Order Pricing for Closing the Gap in Transportation Networks</em> (Version 8.10, December 2026), in the folder <code>paper/</code> of the repository.</p>
+<p><strong>References</strong></p>
+<p>Ahuja, R. K., Magnanti, T. L., Orlin, J. B. (1993). <em>Network Flows: Theory, Algorithms, and Applications</em>. Prentice Hall.</p>
+<p>Bertsekas, D. P. (1982). <em>Constrained Optimization and Lagrange Multiplier Methods</em>. Academic Press.</p>
+<p>Christofides, N., Mingozzi, A., Toth, P. (1981). State-space relaxation procedures for the computation of bounds to routing problems. <em>Networks</em> 11(2), 145–164.</p>
+<p>Desrosiers, J., Lübbecke, M., Desaulniers, G., Gauthier, J. B. (2026). <em>Branch-and-Price</em>. Springer, Cham, open access.</p>
+<p>Feizollahi, M. J., Ahmed, S., Sun, A. (2017). Exact augmented Lagrangian duality for mixed integer linear programming. <em>Mathematical Programming</em> 161(1–2), 365–387.</p>
+<p>Guignard, M. (2003). Lagrangean relaxation. <em>TOP</em> 11(2), 151–228.</p>
+<p>Hestenes, M. R. (1969). Multiplier and gradient methods. <em>Journal of Optimization Theory and Applications</em> 4(5), 303–320.</p>
+<p>Irnich, S., Desaulniers, G. (2005). Shortest path problems with resource constraints. In Desaulniers, G., Desrosiers, J., Solomon, M. M. (eds.), <em>Column Generation</em>, Springer, 33–65.</p>
+<p>Niu, H., Zhou, X., Tian, X. (2018). Coordinating assignment and routing decisions in transit vehicle schedules: a variable-splitting Lagrangian decomposition approach for solution symmetry breaking. <em>Transportation Research Part B</em> 107,
+70–101.</p>
+<p>Powell, M. J. D. (1969). A method for nonlinear constraints in minimization problems. In Fletcher, R. (ed.), <em>Optimization</em>, Academic Press, 283–298.</p>
+<p>Yao, Y., Zhu, X., Dong, H., Wu, S., Wu, H., Tong, L. C., Zhou, X. (2019). ADMM-based problem decomposition scheme for vehicle routing problem with time windows. <em>Transportation Research Part B</em> 129, 156–174.</p>
+<p>Zhou, X., Zhong, M. (2007). Single-track train timetabling with guaranteed optimality: branch-and-bound algorithms with enhanced lower bounds. <em>Transportation Research Part B</em> 41(3), 320–341.</p>
+</section>
+<section id="exercises" class="level1 unnumbered">
+<h1 class="unnumbered">Exercises</h1>
+<div class="exercise" data-n="1" data-sub="The Lagrangian function by hand">
+<p class="exhead"><b>1</b> The Lagrangian function by hand</p>
+<p>From Table 1, find the breakpoints of <span class="math inline">\(z_{LR}(\mu)\)</span> and check that its greatest value is 7, at <span class="math inline">\(\mu=2\)</span>. In the book’s sign, at which values of <span
+class="math inline">\(\pi_7\)</span> are the breakpoints?</p>
+</div>
+<div class="exercise" data-n="2" data-sub="The bound at a price below the LP price">
+<p class="exhead"><b>2</b> The bound at a price below the LP price</p>
+<p>At <span class="math inline">\(\mu=1\)</span>, compute <span class="math inline">\(z_{AU}(\rho,1)\)</span> for <span class="math inline">\(\rho=0\)</span>, 2, 4 and 7, and the least <span class="math inline">\(\rho\)</span> at which it reaches 13.
+Compare with <span class="math inline">\(\rho^*(1)\)</span>.</p>
+</div>
+<div class="exercise" data-n="3" data-sub="A continuous slack">
+<p class="exhead"><b>3</b> A continuous slack</p>
+<p>Let the slack be any real number <span class="math inline">\(s\ge0\)</span>. Show that at <span class="math inline">\(\mu=2\)</span> and <span class="math inline">\(\rho\ge6\)</span> the bound is <span class="math inline">\(13-1/\rho\)</span>, and
+that no finite <span class="math inline">\(\rho\)</span> closes the gap. Which step of the proof of Proposition 2 fails?</p>
+</div>
+<div class="exercise" data-n="4" data-sub="The chord">
+<p class="exhead"><b>4</b> The chord</p>
+<p>Prove Proposition 3. On the TCSPP at <span class="math inline">\(\mu=2\)</span>, why does (8) hold with equality?</p>
+</div>
+<div class="exercise" data-n="5" data-sub="Dominance with a terminal cost">
+<p class="exhead"><b>5</b> Dominance with a terminal cost</p>
+<p>Show that <span class="math inline">\(g(n)\)</span> in (9) is nondecreasing in <span class="math inline">\(n\)</span> for every <span class="math inline">\(\mu\ge0\)</span> and <span class="math inline">\(\rho\ge0\)</span>. List the labels at node
+6 that are not dominated. What happens to the dominance rule if the slack is fixed at 0?</p>
+</div>
+<div class="exercise" data-n="6" data-sub="Other incumbents">
+<p class="exhead"><b>6</b> Other incumbents</p>
+<p>Set <span class="math inline">\(\rho\)</span> by (10) with <span class="math inline">\(UB=14\)</span> and with <span class="math inline">\(UB=24\)</span>, and compute <span class="math inline">\(z_{AU}(\rho,2)\)</span>. Does either incumbent leave
+the root node open?</p>
+</div>
+<div class="exercise" data-n="7" data-sub="The price on a pair">
+<p class="exhead"><b>7</b> The price on a pair</p>
+<p>In Example 1, compute the augmented cost of the pairs 1256 with 1256, 1256 with 13246, and 1246 with 1256 at <span class="math inline">\(\mu=2\)</span> and <span class="math inline">\(\rho=4\)</span>, and split each into the two travelers’ own
+squares and the cross term of (11).</p>
+</div>
+<div class="exercise" data-n="8" data-sub="Off the LP price">
+<p class="exhead"><b>8</b> Off the LP price</p>
+<p>At <span class="math inline">\(\mu=4\)</span> the bound reaches 13 at <span class="math inline">\(\rho=4\)</span>, while <span class="math inline">\(\rho^*(4)=14\)</span>. Which path sets <span class="math inline">\(z_{LR}(4)\)</span>, which path
+sets the least penalty, and why does the threshold overstate it?</p>
+</div>
+<div class="exercise" data-n="9" data-sub="The limit 10">
+<p class="exhead"><b>9</b> The limit 10</p>
+<p>With the limit 10, show that the Lagrangian bound is 15 for every <span class="math inline">\(\mu\)</span> in <span class="math inline">\([2,4.5]\)</span> and that 13256 is optimal by Property 1. Why does the price suffice with the limit 10 and
+not with 14? Use Figure 2.</p>
+</div>
+</section>
+<section id="solutions" class="level1 unnumbered">
+<h1 class="unnumbered">Solutions</h1>
+<div class="solution" data-n="1">
+<p><strong>1.</strong> The envelope changes from 1246 to 1256 where <span class="math inline">\(3+4\mu=5+\mu\)</span>, at <span class="math inline">\(\mu=2/3\)</span>; from 1256 to 13256 where <span class="math inline">\(5+\mu=15-4\mu\)</span>, at
+<span class="math inline">\(\mu=2\)</span>; and from 13256 to 1356 where <span class="math inline">\(15-4\mu=24-6\mu\)</span>, at <span class="math inline">\(\mu=4.5\)</span>. The values are 17/3, 7 and <span class="math inline">\(-3\)</span>. The
+greatest is 7, at <span class="math inline">\(\mu=2\)</span>, where the slope changes sign from <span class="math inline">\(+1\)</span> to <span class="math inline">\(-4\)</span>. In the book’s sign the breakpoints are <span
+class="math inline">\(\pi_7=-2/3\)</span>, <span class="math inline">\(-2\)</span> and <span class="math inline">\(-4.5\)</span>, as in its equation (6.42).</p>
+</div>
+<div class="solution" data-n="2">
+<p><strong>2.</strong> At <span class="math inline">\(\mu=1\)</span>, 1256 costs <span class="math inline">\(6+\rho\)</span>. Every other choice costs more for every <span class="math inline">\(\rho\ge0\)</span>: 1246 costs <span
+class="math inline">\(7+16\rho\)</span>; 13246 costs 13 at <span class="math inline">\(r=0\)</span> or <span class="math inline">\(12+\rho\)</span> at <span class="math inline">\(r=-1\)</span>; 13256 costs <span
+class="math inline">\(11+16\rho\)</span> at <span class="math inline">\(r=-4\)</span> and 15 at <span class="math inline">\(r=0\)</span>; the rest cost more. So <span class="math inline">\(z_{AU}(\rho,1)=\min\{6+\rho,\,13\}\)</span>: 6, 8, 10 and 13
+at <span class="math inline">\(\rho=0\)</span>, 2, 4 and 7. It reaches 13 at <span class="math inline">\(\rho=7=(13-6)/1^2=\rho^*(1)\)</span>: at this price the threshold is exact, because <span class="math inline">\(z_{LR}(1)\)</span> is set by
+1256, one unit late.</p>
+</div>
+<div class="solution" data-n="3">
+<p><strong>3.</strong> With a real slack, 13246 chooses <span class="math inline">\(r\in[-1,\infty)\)</span> and minimizes <span class="math inline">\(13+2r+\rho r^2\)</span> at <span class="math inline">\(r=-1/\rho\)</span>, which is in range for
+<span class="math inline">\(\rho\ge1\)</span>; its cost is <span class="math inline">\(13-1/\rho\)</span>. For <span class="math inline">\(\rho\ge6\)</span>, 1256 costs <span class="math inline">\(7+\rho\ge13\)</span>, and the other paths cost more,
+so the bound is <span class="math inline">\(13-1/\rho&lt;13\)</span>. Step 1 fails: a residual can be as small as <span class="math inline">\(1/\rho\)</span>, so <span class="math inline">\(\delta=0\)</span>.</p>
+</div>
+<div class="solution" data-n="4">
+<p><strong>4.</strong> See the proof after Proposition 3. At <span class="math inline">\(\mu=2\)</span>, 1256 is the minimizer for every <span class="math inline">\(\rho\le6\)</span>, and its cost <span class="math inline">\(7+\rho\)</span> is a
+line; the bound is that line, so it coincides with the chord.</p>
+</div>
+<div class="solution" data-n="5">
+<p><strong>5.</strong> For <span class="math inline">\(n\le n&#39;\)</span>, every residual available at <span class="math inline">\(n&#39;\)</span>, namely <span class="math inline">\(n&#39;+s&#39;-14\)</span> with <span
+class="math inline">\(s&#39;\ge0\)</span>, is also available at <span class="math inline">\(n\)</span>, with <span class="math inline">\(s=s&#39;+n&#39;-n\ge0\)</span>. So the minimum over the larger set, <span class="math inline">\(g(n)\)</span>, is
+at most <span class="math inline">\(g(n&#39;)\)</span>. The labels at node 6 that are not dominated are at times 8, 10, 13, 15 and 18, with costs 24, 15, 13, 5 and 3. With the slack fixed at 0, <span
+class="math inline">\(g(n)=\mu(n-14)+\rho(n-14)^2\)</span> decreases in <span class="math inline">\(n\)</span> below <span class="math inline">\(14-\mu/(2\rho)\)</span>, so an early label with less cost can be worse in total; labels at different
+times must then all be kept.</p>
+</div>
+<div class="solution" data-n="6">
+<p><strong>6.</strong> <span class="math inline">\(UB=14\)</span> gives <span class="math inline">\(\rho=1.01\cdot7=7.07\)</span>, and <span class="math inline">\(UB=24\)</span> gives <span class="math inline">\(\rho=1.01\cdot17=17.17\)</span>. Both
+are above <span class="math inline">\(\rho^*=6\)</span>, so both give <span class="math inline">\(z_{AU}=13\)</span> at 13246 with zero residual, and both close the root node. A worse incumbent asks for a larger penalty, and the penalty is still
+finite.</p>
+</div>
+<div class="solution" data-n="7">
+<p><strong>7.</strong> 1256 with 1256: cost 10, time 30, residual 2; augmented cost <span class="math inline">\(10+2\cdot2+4\cdot4=30\)</span>; the own squares are <span class="math inline">\(4\cdot1+4\cdot1=8\)</span> and the cross term is <span
+class="math inline">\(2\cdot4\cdot1\cdot1=8\)</span>. 1256 with 13246: cost 18, time 28, residual 0 with no slack; augmented cost 18. With slack 0 the residuals are <span class="math inline">\(+1\)</span> and <span class="math inline">\(-1\)</span>:
+the own squares are 4 and 4 and the cross term is <span class="math inline">\(-8\)</span>; the pair pays nothing for the square. 1246 with 1256: cost 8, time 33, residual 5; augmented cost <span class="math inline">\(8+10+100=118\)</span>; own
+squares <span class="math inline">\(4\cdot16+4\cdot1=68\)</span>, cross term <span class="math inline">\(2\cdot4\cdot4\cdot1=32\)</span>.</p>
+</div>
+<div class="solution" data-n="8">
+<p><strong>8.</strong> At <span class="math inline">\(\mu=4\)</span>, <span class="math inline">\(z_{LR}(4)=15-16=-1\)</span>, set by 13256, four units early. The threshold <span class="math inline">\((13-(-1))/1=14\)</span> assumes that a path that
+sets the Lagrangian bound may sit one unit from the limit. But 13256 is early and takes its slack, paying 15 at <span class="math inline">\(r=0\)</span> for every <span class="math inline">\(\rho\ge4\)</span>. The least penalty is set by 1256, which
+costs <span class="math inline">\(5+4+\rho\)</span> and reaches 13 at <span class="math inline">\(\rho=4\)</span>.</p>
+</div>
+<div class="solution" data-n="9">
+<p><strong>9.</strong> With the limit 10 the lines are <span class="math inline">\(3+8\mu\)</span> (1246), <span class="math inline">\(5+5\mu\)</span> (1256), 15 (13256), <span class="math inline">\(24-2\mu\)</span> (1356) and five others that lie
+above these on <span class="math inline">\([2,4.5]\)</span>. The envelope is <span class="math inline">\(5+5\mu\)</span> up to <span class="math inline">\(\mu=2\)</span>, then 15 up to <span class="math inline">\(\mu=4.5\)</span>, where <span
+class="math inline">\(24-2\mu\)</span> takes over. On <span class="math inline">\([2,4.5]\)</span> the minimizer is 13256, which uses exactly 10 units, so <span class="math inline">\(\mu(t_p-10)=0\)</span> and Property 1 makes it optimal. In Figure 2
+the point of 13256 is a corner of the lower convex hull, and the limit 10 falls on it; the limit 14 falls between two corners, so the cheapest mixture lies below every path within the limit.</p>
+</div>
+</section>
+</main>
+<footer>The network and the numbering of paths are those of Desrosiers et al. (2026), Figure 6.2. Every number on this page is printed by <code>teaching/chapter/tcspp.py</code> and checked when the page is built by <code>teaching/chapter/build_chapter.py</code>.</footer>
+
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+{
+const NS = "http://www.w3.org/2000/svg"; let T = 14, ZIP = 13, ZLP = 7;
+// arc (i,j): [cost, time], book Figure 6.2
+const ARCS = {"1-2":[1,10],"1-3":[10,3],"2-4":[1,1],"2-5":[2,3],"3-2":[1,2],"3-4":[5,7],"3-5":[12,3],"4-5":[10,1],"4-6":[1,7],"5-6":[2,2]};
+const POS = {1:[34,115],2:[136,45],3:[136,185],4:[272,45],5:[272,185],6:[368,115]};
+const NAMES = ["1246","1256","12456","13246","13256","132456","1346","13456","1356"];
+const NICK = {"1246":"L′","1256":"L","13246":"O","13256":"E"};
+const PATHS = NAMES.map(p => { const a = [...p].map((_, i) => i ? p[i-1] + "-" + p[i] : null).slice(1);
+  return {p, arcs:a, c:a.reduce((s, k) => s + ARCS[k][0], 0), t:a.reduce((s, k) => s + ARCS[k][1], 0)}; });
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function best(c, t, mu, rho) {               // least c + mu r + rho r^2 over r = t - 14 + s, integer s >= 0; ties to |r| least
+  let bv = Infinity, br = 0;
+  for (let s = 0; s <= 40; s++) { const r = t - T + s, v = c + mu * r + rho * r * r;
+    if (v < bv - 1e-9 || (Math.abs(v - bv) <= 1e-9 && Math.abs(r) < Math.abs(br))) { bv = v; br = r; } }
+  return [bv, br];
+}
+const zlr = mu => Math.min(...PATHS.map(q => q.c + mu * (q.t - T)));
+const zau = (mu, rho) => Math.min(...PATHS.map(q => best(q.c, q.t, mu, rho)[0]));
+function leastRho(mu) {                       // least rho with z_AU = 13: every choice with r != 0 must cost >= 13
+  let need = 0;
+  for (const q of PATHS) for (let s = 0; s <= 40; s++) { const r = q.t - T + s;
+    if (r !== 0 && q.c + mu * r < ZIP) need = Math.max(need, (ZIP - q.c - mu * r) / (r * r)); }
+  return need;
+}
+// the chapter's numbers (Tables 1-3 and Illustration 7), checked here as in tcspp.py
+console.assert(PATHS.map(q => q.c + "," + q.t).join(" ") === "3,18 5,15 14,14 13,13 15,10 24,9 16,17 27,13 24,8", "paths");
+console.assert([0,1,2].map(zlr).join() === "3,6,7" && [2,4,6].map(r => zau(2, r)).join() === "9,11,13", "bounds");
+console.assert(Math.abs(zau(2, 8.08) - 13) < 1e-9 && Math.abs(leastRho(4) - 4) < 1e-9 && Math.abs(leastRho(0) - 8) < 1e-9, "thresholds");
+
+let MU = 2, RHO = 0, HOV = null;
+function setLimit(t) {                        // 14: Branch-and-Price; 10: Ahuja, Magnanti and Orlin
+  T = t; ZIP = Math.min(...PATHS.filter(q => q.t <= T).map(q => q.c));
+  ZLP = -Infinity; for (let i = 0; i <= 1000; i++) ZLP = Math.max(ZLP, zlr(i / 100));
+  ZLP = Math.round(ZLP * 1e6) / 1e6;
+  document.querySelectorAll("#limits button").forEach(b => b.classList.toggle("on", +b.dataset.t === T));
+  $("limtxt").textContent = `9 paths from 1 to 6, limit ${T}`;
+}
+const $ = id => document.getElementById(id);
+function el(svg, tag, at, txt) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; }
+const SUB = t => `<tspan baseline-shift="sub" font-size="8.5">${t}</tspan>`;
+function tx(svg, x, y, html, at) { const e = el(svg, "text", {x, y, ...at}); e.innerHTML = html; return e; }
+const fmt = x => (Math.abs(x - Math.round(x)) < 0.005 ? Math.round(x) : x.toFixed(2)).toString();
+
+function state() {
+  const rows = PATHS.map(q => { const [v, r] = best(q.c, q.t, MU, RHO); return {...q, v, r}; });
+  const z = Math.min(...rows.map(x => x.v));
+  const mins = rows.filter(x => x.v <= z + 1e-9);
+  return {rows, z, mins, zl: zlr(MU)};
+}
+
+function drawNet(S) {
+  const svg = $("net"); svg.innerHTML = "";
+  el(svg, "defs", {}).innerHTML = `<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--grey')}"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--blue')}"/></marker>
+    <marker id="ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--ink')}"/></marker>`;
+  const minArcs = new Set(S.mins.flatMap(m => m.arcs)), hovArcs = new Set(HOV ? PATHS.find(q => q.p === HOV).arcs : []);
+  const LOFF = {"1-2":[-14,-8],"1-3":[-14,10],"2-4":[0,-10],"2-5":[-26,18],"3-2":[-22,0],"3-4":[-30,-16],"3-5":[0,14],"4-5":[24,0],"4-6":[16,-8],"5-6":[16,10]};
+  for (const k in ARCS) {
+    const [i, j] = k.split("-"), [x1, y1] = POS[i], [x2, y2] = POS[j];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    const onM = minArcs.has(k), onH = hovArcs.has(k);
+    el(svg, "line", {x1:x1 + ux*15, y1:y1 + uy*15, x2:x2 - ux*16, y2:y2 - uy*16, stroke: onH ? css("--ink") : onM ? css("--blue") : css("--grey"),
+      "stroke-width": onH ? 3.4 : onM ? 4 : 1.2, "marker-end": onH ? "url(#ahk)" : onM ? "url(#ahb)" : "url(#ah)", opacity: (onM || onH) ? 1 : 0.8});
+    const [ox, oy] = LOFF[k] || [0, 0];
+    el(svg, "text", {x:(x1 + x2)/2 + ox, y:(y1 + y2)/2 + oy + 4, "font-size":11, "text-anchor":"middle", fill: onM ? css("--blue") : css("--mute")}, `(${ARCS[k].join(", ")})`);
+  }
+  for (const n in POS) { const [x, y] = POS[n];
+    el(svg, "circle", {cx:x, cy:y, r:14, fill:css("--bg"), stroke:css("--ink"), "stroke-width": (n === "1" || n === "6") ? 2.2 : 1});
+    el(svg, "text", {x, y:y + 5, "font-size":14, "text-anchor":"middle", fill:css("--ink")}, n); }
+  const ch = $("chips"); ch.innerHTML = "";
+  for (const q of S.rows) { const b = document.createElement("button");
+    b.textContent = `${q.p}${NICK[q.p] ? " " + NICK[q.p] : ""} · ${q.c}, ${q.t}`;
+    b.className = (S.mins.some(m => m.p === q.p) ? "min " : "") + (HOV === q.p ? "hov" : "");
+    b.onmouseenter = b.onfocus = () => { HOV = q.p; draw(); }; b.onmouseleave = b.onblur = () => { HOV = null; draw(); };
+    b.onclick = () => { HOV = HOV === q.p ? null : q.p; draw(); };
+    ch.appendChild(b); }
+}
+
+function drawBars(S) {
+  const svg = $("bars"); svg.innerHTML = "";
+  const X0 = 92, X1 = 418, XMAX = 30, top = 22, rh = 30, sx = v => X0 + (X1 - X0) * Math.max(-2, Math.min(v, XMAX)) / XMAX;
+  el(svg, "defs", {}).innerHTML = `<pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="${css('--fill2')}" stroke-width="2"/></pattern>`;
+  for (let v = 0; v <= XMAX; v += 5) { el(svg, "line", {x1:sx(v), y1:top - 4, x2:sx(v), y2:top + rh*9, stroke:css("--line")});
+    el(svg, "text", {x:sx(v), y:top + rh*9 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, v); }
+  el(svg, "text", {x:(X0 + X1)/2, y:top + rh*9 + 30, "font-size":12, "text-anchor":"middle", fill:css("--mute")}, "augmented cost c + μr + ρr²");
+  S.rows.forEach((q, i) => {
+    const y = top + i * rh, isMin = S.mins.some(m => m.p === q.p), dim = HOV && HOV !== q.p;
+    const g = el(svg, "g", {opacity: dim ? 0.35 : 1}); const add = (t, a, x) => el(g, t, a, x);
+    add("text", {x:4, y:y + 17, "font-size":12, fill: isMin ? css("--blue") : css("--ink"), "font-weight": isMin ? 600 : 400}, q.p + (NICK[q.p] ? " " + NICK[q.p] : ""));
+    const pc = MU * q.r, sq = RHO * q.r * q.r, a = q.c, b = q.c + pc, e = b + sq;
+    add("rect", {x:sx(0), y:y + 5, width:Math.max(0, sx(a) - sx(0)), height:16, fill:css("--fill")});
+    if (pc > 0) add("rect", {x:sx(a), y:y + 5, width:Math.max(0, sx(b) - sx(a)), height:16, fill:css("--fill2")});
+    if (pc < 0) add("rect", {x:sx(b), y:y + 5, width:Math.max(0, sx(a) - sx(b)), height:16, fill:"url(#hat)"});
+    if (sq > 0) add("rect", {x:sx(b), y:y + 5, width:Math.max(0, sx(e) - sx(b)), height:16, fill:css("--sq")});
+    add("line", {x1:sx(e), y1:y + 2, x2:sx(e), y2:y + 24, stroke: isMin ? css("--blue") : css("--ink"), "stroke-width": isMin ? 3 : 1.5});
+    const over = e > XMAX;
+    add("text", {x: over ? X1 + 3 : sx(Math.max(a, e)) + 5, y:y + 17, "font-size":11.5, fill: isMin ? css("--blue") : css("--mute"),
+      "font-weight": isMin ? 600 : 400}, (over ? "→" : "") + fmt(q.v) + (q.r && !over ? `  r = ${q.r}` : ""));
+    if (isMin) add("rect", {x:1, y:y + 1, width:466, height:rh - 2, fill:"none", stroke:css("--blue"), "stroke-width":1, rx:4});
+  });
+  const vline = (v, col, dash, w, lab) => { el(svg, "line", {x1:sx(v), y1:top - 6, x2:sx(v), y2:top + rh*9, stroke:col, "stroke-width":w, "stroke-dasharray":dash});
+    if (lab) tx(svg, sx(v) + 3, top - 9, lab, {"font-size":11, fill:col}); };
+  vline(ZLP, css("--grey"), "7 3 2 3", 1.4, ZLP < ZIP - 1e-9 ? `z${SUB("LP")} = ${fmt(ZLP)}` : ""); vline(ZIP, css("--rust"), "6 3", 1.4, `z${SUB("IP")} = ${fmt(ZIP)}`);
+  vline(S.z, css("--blue"), "", 2.2, "", 0);
+}
+
+function drawLR(S) {
+  const svg = $("lr"); svg.innerHTML = "";
+  const X0 = 40, X1 = 388, Y0 = 132, Y1 = 26, ymin = -8, ymax = 16, sx = m => X0 + (X1 - X0) * m / 5, sy = v => Y0 - (Y0 - Y1) * (Math.max(ymin, Math.min(ymax, v)) - ymin) / (ymax - ymin);
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  for (let m = 0; m <= 5; m++) el(svg, "text", {x:sx(m), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, m);
+  for (const v of [...new Set([-5, 0, ZLP, ZIP])]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v);
+  el(svg, "text", {x:X1, y:Y0 + 28, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, "price μ");
+  const clip = "M" + [X0, Y1, X1, Y1, X1, Y0, X0, Y0].join(" ");
+  for (const q of PATHS) { const hl = HOV === q.p;
+    el(svg, "line", {x1:sx(0), y1:sy(q.c), x2:sx(5), y2:sy(q.c + 5*(q.t - T)), stroke: hl ? css("--ink") : css("--line"), "stroke-width": hl ? 2 : 1}); }
+  el(svg, "line", {x1:X0, y1:sy(ZIP), x2:X1, y2:sy(ZIP), stroke:css("--rust"), "stroke-width":1.4, "stroke-dasharray":"6 3"});
+  const pts = []; for (let i = 0; i <= 200; i++) { const m = 5*i/200; pts.push(sx(m) + "," + sy(zlr(m))); }
+  el(svg, "polyline", {points:pts.join(" "), fill:"none", stroke:css("--grey"), "stroke-width":2.4, "stroke-dasharray":"7 3 2 3"});
+  el(svg, "line", {x1:sx(MU), y1:Y0, x2:sx(MU), y2:Y1, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  el(svg, "circle", {cx:sx(MU), cy:sy(S.zl), r:4.5, fill:css("--grey")});
+  tx(svg, X0, 12, `z${SUB("LR")}(μ) = ${fmt(S.zl)}: the lower envelope of the 9 lines`, {"font-size":12, fill:css("--grey")});
+}
+
+function drawAU(S) {
+  const svg = $("au"); svg.innerHTML = "";
+  const X0 = 40, X1 = 388, Y0 = 152, Y1 = 26, RMAX = 12, ymin = Math.min(0, Math.floor(S.zl) - 1), ymax = 16;
+  const sx = r => X0 + (X1 - X0) * r / RMAX, sy = v => Y0 - (Y0 - Y1) * (Math.max(ymin, Math.min(ymax, v)) - ymin) / (ymax - ymin);
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  for (let r = 0; r <= RMAX; r += 2) el(svg, "text", {x:sx(r), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, r);
+  for (const v of [...new Set([ymin, ZLP, ZIP])]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v);
+  el(svg, "text", {x:X1, y:Y0 + 30, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, `penalty ρ at μ = ${fmt(MU)}`);
+  const grid = []; for (let i = 0; i <= 240; i++) grid.push(RMAX*i/240);
+  for (const q of PATHS) { const hl = HOV === q.p;
+    el(svg, "polyline", {points:grid.map(r => sx(r) + "," + sy(best(q.c, q.t, MU, r)[0])).join(" "), fill:"none", stroke: hl ? css("--ink") : css("--line"), "stroke-width": hl ? 2 : 1}); }
+  el(svg, "line", {x1:X0, y1:sy(ZIP), x2:X1, y2:sy(ZIP), stroke:css("--rust"), "stroke-width":1.4, "stroke-dasharray":"6 3"});
+  el(svg, "line", {x1:X0, y1:sy(S.zl), x2:X1, y2:sy(S.zl), stroke:css("--grey"), "stroke-width":1.4, "stroke-dasharray":"7 3 2 3"});
+  el(svg, "polyline", {points:grid.map(r => sx(r) + "," + sy(zau(MU, r))).join(" "), fill:"none", stroke:css("--blue"), "stroke-width":3});
+  const rs = ZIP - S.zl, rl = leastRho(MU);
+  if (rs > 1e-9 && rs <= RMAX) { el(svg, "line", {x1:sx(rs), y1:Y0, x2:sx(rs), y2:sy(ZIP), stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"1.5 3"});
+    el(svg, "text", {x:sx(rs) + 3, y:Y0 - 6, "font-size":11, fill:css("--ink")}, "ρ*"); }
+  el(svg, "line", {x1:sx(Math.min(RHO, RMAX)), y1:Y0, x2:sx(Math.min(RHO, RMAX)), y2:Y1, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  el(svg, "circle", {cx:sx(Math.min(RHO, RMAX)), cy:sy(S.z), r:5, fill:css("--blue")});
+  tx(svg, X0, 12, `z${SUB("AU")}(ρ, μ) against ρ: reaches ${fmt(ZIP)} at ρ = ${fmt(rl)}`, {"font-size":12, fill:css("--blue")});
+}
+
+function readout(S) {
+  $("zval").textContent = fmt(S.z); $("muv").textContent = fmt(MU); $("rhov").textContent = fmt(RHO);
+  const st = $("status"), rs = ZIP - S.zl, gap = ZIP - S.zl;
+  const cert = S.mins.length === 1 && S.mins[0].r === 0, at13 = S.z >= ZIP - 1e-9;
+  if (ZIP - ZLP < 1e-9 && cert && RHO === 0) { st.className = "chip cert"; st.textContent = `no gap: the price alone certifies ${S.mins[0].p}`; }
+  else if (cert) { st.className = "chip cert"; st.textContent = `certificate: ${S.mins[0].p} has r = 0`; }
+  else if (at13) { st.className = "chip tie"; st.textContent = `tie at ${fmt(ZIP)}: ` + S.mins.map(m => `${m.p} (r = ${m.r})`).join(", "); }
+  else if (S.mins.every(m => m.r === 0)) { st.className = "chip cert"; st.textContent = `feasible minimizer ${S.mins[0].p}`; }
+  else { st.className = "chip"; st.textContent = `gap closed ${Math.max(0, Math.round(100*(S.z - S.zl)/gap))}%`; }
+  $("detail").innerHTML = `z<sub>LR</sub>(μ) = ${fmt(S.zl)} · ρ* = (${fmt(ZIP)} − ${fmt(S.zl)})/1² = ${fmt(rs)} · least ρ that reaches ${fmt(ZIP)}: ${fmt(leastRho(MU))} · the book's π<sub>7</sub> = ${fmt(-MU)}`;
+}
+
+function draw() { const S = state(); drawNet(S); drawBars(S); drawLR(S); drawAU(S); readout(S); }
+
+function set(mu, rho) { if (mu !== null && mu !== "" && mu !== undefined) MU = +mu; if (rho !== null && rho !== "" && rho !== undefined) RHO = +rho;
+  $("mu").value = MU; $("rho").value = RHO; draw(); }
+$("mu").addEventListener("input", e => { MU = +e.target.value; draw(); });
+$("rho").addEventListener("input", e => { RHO = +e.target.value; draw(); });
+document.querySelectorAll(".bar .btns button[data-mu]").forEach(b => b.addEventListener("click", () => set(b.dataset.mu, b.dataset.rho)));
+
+let anim = null;
+function animate(key, to, ms, done) {
+  cancelAnimationFrame(anim);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, from = key === "mu" ? MU : RHO, t0 = performance.now();
+  const step = now => { const f = reduce ? 1 : Math.min(1, (now - t0) / ms), v = from + (to - from) * f;
+    if (key === "mu") set(v, null); else set(null, v);
+    if (f < 1) anim = requestAnimationFrame(step); else { if (key === "mu") set(to, null); else set(null, to); if (done) done(); } };
+  anim = requestAnimationFrame(step);
+}
+document.querySelectorAll("#limits button").forEach(b => b.addEventListener("click", () => {
+  setLimit(+b.dataset.t); tour.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+  $("say").textContent = T === 10 ? "With the limit 10 of Ahuja, Magnanti and Orlin, the price alone is enough. For every μ between 2 and 4.5 the bound is 15; at μ = 3 the cheapest priced path is 13256 alone, which takes exactly 10 units, so it is optimal at 15. At μ = 2 it ties with 1256. Compare the limit 14 of the book." : "With the limit 14 of the book, the price stops at 7 and the optimum is 13.";
+  set(T === 10 ? 3 : 2, 0); }));
+$("play").addEventListener("click", () => { set(null, 0); animate("rho", 8.08, 3200); });
+
+const TOUR = [
+  {h:"The gap", s:"μ = 2, ρ = 0", mu:2, rho:0, say:"At the LP price μ = 2 the cheapest priced paths are 1256 and 13256, both at 7. The optimum 13246 costs 13. The LP mixes 0.8 of 1256 with 0.2 of 13256 and meets the limit on average."},
+  {h:"The price alone", s:"μ from 0 to 2", mu:2, rho:0, from:0, say:"Raising the price from 0 lifts the Lagrangian bound from 3 to 7 and no further: the lower envelope of the nine lines peaks at μ = 2. No price reaches 13."},
+  {h:"Square the residual", s:"ρ = 2", mu:2, rho:2, say:"With ρ = 2, 13256 takes its slack and costs 15. 1256 is one unit late and cannot: it pays 7 + 2 = 9. The bound is 9."},
+  {h:"The threshold", s:"ρ* = 6", mu:2, rho:6, say:"At ρ* = (13 − 7)/1² = 6, 1256 costs 7 + 6 = 13 and ties with 13246. A late path at the minimum proves nothing yet."},
+  {h:"A certificate", s:"ρ = 8.08 from UB = 15", mu:2, rho:8.08, say:"The book's incumbent 15 gives ρ = 1.01·(15 − 7) = 8.08. Only 13246 attains 13, with zero residual: it is optimal, at the root node, where the book's tree took five nodes."},
+  {h:"Off the LP price", s:"μ = 4, ρ = 4", mu:4, rho:4, say:"At μ = 4 the bound reaches 13 at ρ = 4, below ρ*(4) = 14: the threshold is a guarantee, and it is least at the LP price. The least penalty is set by 1256 here, ρ = 8 − μ."}];
+const tour = $("tour");
+TOUR.forEach((t, i) => { const b = document.createElement("button"); b.innerHTML = `${i + 1}. ${t.h}<small>${t.s}</small>`;
+  b.onclick = () => { if (T !== 14) setLimit(14); tour.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); $("say").textContent = t.say;
+    if (t.from !== undefined) { set(t.from, t.rho); animate("mu", t.mu, 1800); } else set(t.mu, t.rho); };
+  tour.appendChild(b); });
+
+document.querySelectorAll(".chapter button.set").forEach(b => b.addEventListener("click", () => {
+  set(b.dataset.mu, b.dataset.rho); document.querySelector(".tool").scrollIntoView({behavior:"smooth"}); }));
+document.querySelectorAll(".chapter table").forEach(t => { const w = document.createElement("div"); w.className = "tbl"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+tour.firstChild.click();
+if (window.renderMathInElement) renderMathInElement(document.querySelector(".chapter"), {delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false});
+}
+</script>
+</body>
+</html>

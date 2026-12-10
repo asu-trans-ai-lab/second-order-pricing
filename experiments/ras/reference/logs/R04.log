@@ -1,0 +1,12 @@
+[20:25:27] === R04 A regression: region NE, types Merchandise, demand 1.0x
+[20:25:27]     Paper: Northeast 1.0x. The paper's 46% at 1% came from a joint minimum stopped at its 300 s limit; this rung recomputes it exactly.
+[20:25:27] build: 145 commodities, 175,115 cars, 36 hubs, 764 blocks, 1,465 sequences, 3,292 coupling rows, 11,653 nonzeros (0.2 s; memory estimate 0.00 GB)
+[20:25:27] lp: z = 102,314,062.6 (Optimal, 0.0 s)
+[20:25:27] lagrangian: L(mu) = 102,314,062.6 (L - z = 0.000; 0.0 s)
+[20:25:27] mip: v = 103210804.5781; dual bound 103210804.5781; status Optimal; 1 nodes; 0.3 s
+[20:26:29] ladder   1.0%: q = 102,710,487.8 (exact), closes 44.2% of the gap, certificate False, 10,888 cuts, 1 round(s), 61.6 s [full]
+[20:26:34] ladder  10.0%: q = 103,068,694.3 (exact), closes 84.2% of the gap, certificate False, 6,148 cuts, 1 round(s), 4.5 s [full]
+[20:26:41] ladder  25.0%: q = 103,203,205.6 (exact), closes 99.2% of the gap, certificate False, 4,568 cuts, 1 round(s), 7.4 s [full]
+[20:26:50] ladder  50.0%: q = 103,210,804.6 (exact), closes 100.0% of the gap, certificate True, 4,568 cuts, 1 round(s), 8.8 s [full]
+[20:26:50] plan: 114 blocks, 141 of 145 commodities served (47 through a hub), 1,400 cars unserved, cost 103,210,804.6
+[20:26:50] regression check: PASS (z ok; v ok; 10%: 84.2 vs 84.0 ok; 25%: 99.2 vs 99.0 ok; 50%: 100.0 vs 100.0 ok)

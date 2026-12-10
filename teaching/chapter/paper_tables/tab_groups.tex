@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\caption{Moving subunits in groups, from 40 random starts at the LP prices and $\rho=1.01\rstar$: exchange over every group of $k$ subunits, and group-by-group minimization with the other groups fixed. The joint minimum equals $\zIP$ in both examples.}
+\label{tab:groups}
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.75in}rrr@{}}
+\toprule
+Example & Method & \makecell[r]{Starts reaching\\ the joint minimum (\%)} & \makecell[r]{Mean excess\\ when stopped} & \makecell[r]{Seconds\\ per start}\\
+\midrule
+Example 5 & Exchange, groups of 1 & 10 & 96,464.6 & 0.00\\
+Example 5 & Exchange, groups of 2 & 20 & 40,802.5 & 0.04\\
+Example 5 & Exchange, groups of 3 & 30 & 11,732.1 & 0.20\\
+Example 5 & Exchange, groups of 4 & 68 & 5,447.0 & 0.86\\
+Example 5 & Group by group, by yard \{a, ab, ac, ad\} \{b, bc, bd\} \{c, cd\} & 42 & 18,612.4 & 0.01\\
+Example 5 & Group by group, \{a, ab, ac\} + the six that move together & 92 & 17,693.7 & 0.03\\
+Example 5 & Group by group, car flows, then yards & 8 & 76,651.7 & 0.03\\
+Example 4 & Exchange, groups of 1 & 2 & 4.9 & 0.00\\
+Example 4 & Exchange, groups of 2 & 8 & 2.4 & 0.01\\
+Example 4 & Exchange, groups of 3 & 48 & 1.6 & 0.03\\
+Example 4 & Exchange, groups of 4 & 100 & 0.0 & 0.07\\
+Example 4 & Group by group, by yard \{O, k1, k4\} \{A, k2\} \{B, k3\} & 8 & 2.7 & 0.00\\
+Example 4 & Group by group, car flows, then yards & 2 & 6.5 & 0.00\\
+\bottomrule
+\end{tabular}
+\end{table}

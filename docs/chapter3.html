@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Pricing on Railroad Blocking</title>
+<meta name="claude:search" content="A teaching chapter of the second-order pricing series for branch-and-price, written in the format of a textbook chapter with illustrations, notes, propositions, a summary and exercises. Serif text, tables and figures from the paper's runs.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* VOICE: a textbook's worked example made live; calm, exact, academic.
+   IDEA: the book's TCSPP network as a machine: columns -> priced and squared costs -> the bound, linked like a model explainer.
+   PICTURE: three linked panels (network, cost bars, bound curves) driven by two sliders and a six-step tour.
+   COLOUR and TYPE: white ground, ink text; bound colours of the paper: z_AU blue solid, z_IP rust dashed, z_LP grey dash-dot. Source Serif 4 for reading, Inter for controls.
+   LAYOUT: tool first under a modest title, then the chapter; panels stack below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f6f7f9,#1a2027);--ink:light-dark(#1a1a1a,#e8eaed);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#d9dde2,#2f3740);--blue:light-dark(#1f4e9c,#7aa5e8);--rust:light-dark(#c0571b,#ec8a52);--grey:light-dark(#7f7f7f,#9aa0a6);--fill:light-dark(#d9dce1,#3a424c);--fill2:light-dark(#a9afb8,#58616c);--sq:light-dark(#9db7e3,#3e5f94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+.ui,button,input,label,.chip,.readout,svg text{font-family:Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>.series{max-width:780px;margin:0 auto;padding:18px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:6px 18px;font:14px Inter,system-ui,sans-serif}</style>
+<style>
+.tool{max-width:1360px;margin:0 auto;padding:16px max(4vw,16px) 18px}
+.tool h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px;font-weight:600}
+.tool .lede{margin:0 0 12px;color:var(--mute);font:15px Inter,system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font:15px Inter,system-ui,sans-serif}
+.bar label{display:flex;gap:10px;align-items:center;flex:1 1 360px}
+.bar input[type=range]{flex:1;height:44px;accent-color:var(--blue)}
+.bar b{font-variant-numeric:tabular-nums;min-width:3.5em}
+.panels{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:14px;margin-top:12px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pn h2{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px}
+.pn svg{display:block;width:100%;height:auto}
+.pn .legend{font:12.5px/1.45 Inter,system-ui,sans-serif;color:var(--mute);margin-top:4px}
+.read{font:13px/1.5 Inter,system-ui,sans-serif;margin-top:6px}
+.read span{display:inline-block;margin-right:12px;white-space:nowrap}
+@media(max-width:1000px){.panels{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="tool" aria-label="The RAS 2026 data, explained">
+  <h1>The RAS 2026 blocking data, explained</h1>
+  <p class="lede">Yards form blocks, car flows ride them. Move the penalty, as a share of the threshold, and see which merged bounds keep up and how the regions close.</p>
+  <div class="bar"><label>penalty ρ / ρ* <input id="th" type="range" min="0" max="2" step="0.01" value="0.5"><b id="thv">0.5</b></label>
+    <span id="thnote" style="color:var(--mute);font-size:13px"></span></div>
+  <div class="panels">
+    <div class="pn"><h2>The four-yard line: who merges, who competes</h2><svg id="line" viewBox="0 0 400 260" role="img" aria-label="Four yards on a line, six car flows, and the pair costs at yard b"></svg>
+      <div class="legend">Four yards on a line and six car flows. Negative: the yard and the flow merge; positive: the two flows compete for one segment. At double demand the pair a→c, b→c overflows yard b or segment b–c.</div></div>
+    <div class="pn"><h2>What stays exact: merged bounds as the penalty grows</h2><svg id="env" viewBox="0 0 420 280" role="img" aria-label="Gap closed by each merging rule against the penalty"></svg>
+      <div class="read" id="envread"></div></div>
+    <div class="pn"><h2>The regions: gap closed at the root</h2><svg id="reg" viewBox="0 0 420 280" role="img" aria-label="Gap closed against the penalty for the RAS regions"></svg>
+      <div class="legend">Each curve is the augmented bound. Blue: the five-yard regions; rust: Southeast; black: Northeast; teal, purple and black dotted: larger regions (runs of December 10, not yet verified for the paper). Filled marks are runs; open marks are implied (the bound equals z<sub>IP</sub> from ρ<sub>min</sub> on).</div>
+      <div class="read" id="regread"></div></div>
+  </div>
+</section>
+
+<nav class="series"><a href="index.html">Chapter 1 and the explainer</a><a href="chapter2.html">Chapter 2</a><a href="chapter3.html">Chapter 3 and the RAS data</a><a href="SOP_Chapter3_Rail_v3.pdf">This chapter (PDF)</a></nav>
+<style>
+.chapter{max-width:780px;margin:0 auto;padding:30px max(5vw,16px) 70px;border-top:1px solid var(--line)}
+.chapter h1{font-size:28px;line-height:1.15;margin:46px 0 12px;font-weight:600}
+.chapter h1 .header-section-number{color:var(--blue);margin-right:10px}
+.chapter .abstract{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:8px 0 20px}
+.chapter .abstract b{font-family:Inter,sans-serif;font-size:14px}
+.chapter nav#TOC ul{list-style:none;padding:0;columns:2;font-size:15px;font-family:Inter,sans-serif}
+.chapter nav#TOC a{text-decoration:none}
+.ihead{margin:26px 0 6px}.ihead em{color:var(--ink)}
+.illustration,.example{border-left:3px solid var(--line);padding-left:16px;margin:10px 0 18px}
+.note{font-size:16px}
+.prop{margin:16px 0}.prop p{font-style:italic}.prop strong{font-style:normal}
+.proof .qed{float:right}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:2px 0 6px;margin:18px 0;font-size:16px}
+.algohead{font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.exhead{color:var(--blue);margin:20px 0 4px;font-family:Inter,sans-serif;font-size:15px}
+.acrohead{font-family:Inter,sans-serif;font-weight:600;font-size:14px;margin:0}
+.chapter figure{margin:22px 0;text-align:center;counter-increment:fig}
+.chapter figure img{max-width:100%;height:auto;background:#fff;border-radius:4px}
+.chapter figcaption{font-size:14.5px;text-align:left;color:var(--mute);margin-top:6px}
+.chapter figcaption::before{content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+.chapter table{border-collapse:collapse;margin:14px 0;font-size:14.5px;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+.chapter .tbl{overflow-x:auto}
+.chapter th,.chapter td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chapter thead th{border-bottom:1.5px solid var(--ink)}
+.chapter caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:4px;counter-increment:tab;white-space:normal}
+.chapter caption::before{content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.chapter .math.display{display:block;overflow-x:auto;overflow-y:hidden}
+.chapter code{font-size:14px}
+.tryit{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tryit button{min-height:34px;font-size:13px;margin:2px 4px 2px 0}
+.chapter{counter-reset:fig tab}
+footer{max-width:780px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
+</style>
+<main class="chapter" id="chapter">
+  <h1 style="margin-top:10px">Second-Order Pricing on Railroad Blocking</h1>
+  <p class="sub ui">Chapter 3 of a teaching series. Yards that form blocks, car flows that use them, and the RAS 2026 competition data. <a href="SOP_Chapter3_Rail_v3.pdf">PDF</a>.</p>
+  <div class="abstract"><b>Abstract</b> <p>A railroad blocking plan says which blocks each yard builds and which sequence of blocks each car flow rides. Yards and car flows are different subunits; they meet in forcing rows, a flow may use a block only if its yard builds it. This chapter
+follows one small example the whole way, three yards and nine paths from Barnhart, Jin and Vance (2000), the way Chapter 1 followed one constrained shortest path. With one forcing row per flow and block, the LP prices make every path tie and the LP
+bound is the optimum, 17. With the rows summed over flows, as large models must write them, a quarter-built block carries a whole flow, and the LP stops at 10. The square of the residual charges each plan that leans on an unbuilt block; the bound
+climbs from 10 to 17 and certifies the best plan from a penalty of 6, below its threshold 7. A dynamic program over the seven subunits finds it. The chapter then moves to a four-yard line of the RAS 2026 competition data, where two flows on one
+segment compete, asks which constraints must stay exact, and ends with the regions of the RAS network up to the national instance.</p></div>
+  <ul>
+<li><a href="#introduction" id="toc-introduction">Introduction</a></li>
+<li><a href="#the-blocking-model-on-columns" id="toc-the-blocking-model-on-columns"><span class="toc-section-number">1</span> The Blocking Model on Columns</a></li>
+<li><a href="#three-yards-nine-paths" id="toc-three-yards-nine-paths"><span class="toc-section-number">2</span> Three Yards, Nine Paths</a></li>
+<li><a href="#rows-summed-where-the-price-stops" id="toc-rows-summed-where-the-price-stops"><span class="toc-section-number">3</span> Rows Summed: Where the Price Stops</a></li>
+<li><a href="#rows-per-flow-where-the-price-does-not-stop" id="toc-rows-per-flow-where-the-price-does-not-stop"><span class="toc-section-number">4</span> Rows per Flow: Where the Price Does Not Stop</a></li>
+<li><a href="#squaring-the-residual" id="toc-squaring-the-residual"><span class="toc-section-number">5</span> Squaring the Residual</a></li>
+<li><a href="#one-subunit-at-a-time" id="toc-one-subunit-at-a-time"><span class="toc-section-number">6</span> One Subunit at a Time</a></li>
+<li><a href="#change-one-condition" id="toc-change-one-condition"><span class="toc-section-number">7</span> Change One Condition</a></li>
+<li><a href="#a-four-yard-line-of-the-ras-data" id="toc-a-four-yard-line-of-the-ras-data"><span class="toc-section-number">8</span> A Four-Yard Line of the RAS Data</a></li>
+<li><a href="#what-must-stay-exact" id="toc-what-must-stay-exact"><span class="toc-section-number">9</span> What Must Stay Exact</a></li>
+<li><a href="#the-regions-of-the-ras-network" id="toc-the-regions-of-the-ras-network"><span class="toc-section-number">10</span> The Regions of the RAS Network</a></li>
+<li><a href="#good-to-know" id="toc-good-to-know"><span class="toc-section-number">11</span> Good to Know</a></li>
+<li><a href="#more-to-know" id="toc-more-to-know"><span class="toc-section-number">12</span> More to Know</a></li>
+<li><a href="#summary" id="toc-summary"><span class="toc-section-number">13</span> Summary</a></li>
+<li><a href="#reference-notes" id="toc-reference-notes"><span class="toc-section-number">14</span> Reference Notes</a></li>
+<li><a href="#exercises" id="toc-exercises">Exercises</a></li>
+<li><a href="#solutions" id="toc-solutions">Solutions</a></li>
+</ul>
+  <div class="acronyms">
+<p class="acrohead">Notation</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(k\)</span>, <span class="math inline">\(d^k\)</span></td>
+<td style="text-align: left;">a car flow, and its number of cars</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(p\)</span></td>
+<td style="text-align: left;">a block sequence of a car flow (its column)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(a\)</span>, <span class="math inline">\(i(a)\)</span></td>
+<td style="text-align: left;">a block, and the yard that forms it</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(S\)</span></td>
+<td style="text-align: left;">a set of outbound blocks of a yard (its column)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(B(i)\)</span></td>
+<td style="text-align: left;">the most outbound blocks yard <span class="math inline">\(i\)</span> can form</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(VC(i)\)</span></td>
+<td style="text-align: left;">the most cars yard <span class="math inline">\(i\)</span> can reclassify</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(m_a\)</span></td>
+<td style="text-align: left;">the minimum volume of block <span class="math inline">\(a\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(\tau_{ip}\)</span></td>
+<td style="text-align: left;">1 if sequence <span class="math inline">\(p\)</span> changes blocks at yard <span class="math inline">\(i\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="introduction" class="level1 unnumbered">
+<h1 class="unnumbered">Introduction</h1>
+<p>Cars bound for many destinations arrive at a classification yard. The yard sorts them into blocks, groups of cars that travel together to the block’s destination, where they may be sorted again. A blocking plan decides which blocks each yard
+builds and which sequence of blocks each car flow rides. Yards have a limited number of sorting tracks, so each can build only a few blocks, and a block is worth building only if enough cars ride it.</p>
+<p>Blocking plans were built by Bodin et al. (1980) and Van Dyke (1986), bounded by Lagrangian relaxation (Keaton 1989, 1992), solved by branch-and-price (Newton, Barnhart and Vance 1998) and by a Lagrangian heuristic with subgradient optimization
+(Barnhart, Jin and Vance 2000, BJV), and, at real scale, by very large neighborhood search (Ahuja, Jha and Liu 2007). The INFORMS Railway Applications Section released the network and traffic of its 2026 problem-solving competition (Li and Zhou
+2026); this chapter uses it.</p>
+<p>What makes blocking a natural home for the second-order price is that two kinds of subunits meet. A yard chooses a set of blocks; a car flow chooses a sequence of blocks. Neither can be priced alone without losing what the other does. In routing
+(Chapter 2) two customers who ride together do so inside one column, where the pricing problem sees it. In blocking the yard and the car flow are different subunits, and only the square of a shared residual sees them together.</p>
+<p>Section 1 writes the model on columns. Sections 2 to 7 follow one small example step by step: the plans by hand, the prices with rows per flow and with rows summed, the square, the dynamic program, and what changes when one condition changes.
+Section 8 moves to a four-yard line of the RAS data, Section 9 asks which constraints may be merged, and Section 10 runs the regions of the RAS network, up to the national instance. Good to Know, More to Know, a Summary, Reference Notes and Exercises
+follow.</p>
+</section>
+<section id="the-blocking-model-on-columns" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> The Blocking Model on Columns</h1>
+<p>Let car flow <span class="math inline">\(k\)</span> of <span class="math inline">\(d^k\)</span> cars choose a block sequence <span class="math inline">\(p\)</span>, and yard <span class="math inline">\(i\)</span> choose a set <span
+class="math inline">\(S\)</span> of at most <span class="math inline">\(B(i)\)</span> outbound blocks, so that the track limit stays inside the yard’s columns. With <span class="math inline">\(p\ni a\)</span> meaning that block <span
+class="math inline">\(a\)</span> is in sequence <span class="math inline">\(p\)</span>, the constraints of BJV, written on columns, and the minimum volume of the RAS rules are <span class="math display">\[
+\begin{aligned}
+D_K:&amp;\;\textstyle\sum_p x_p^k=1 &amp;&amp;\forall k\\
+D_Y:&amp;\;\textstyle\sum_S y_S^i=1,\;\;|S|\le B(i) &amp;&amp;\forall i\\
+G^f:&amp;\;\textstyle\sum_{p\ni a}x_p^k-\sum_{S\ni a}y_S^{i(a)}\le0 &amp;&amp;\forall a,k\quad\text{(forcing)}\\
+G^\ell:&amp;\;m_a\textstyle\sum_{S\ni a}y_S^{i(a)}-\sum_k\sum_{p\ni a}d^kx_p^k\le0 &amp;&amp;\forall a\quad\text{(minimum volume)}\\
+H:&amp;\;\textstyle\sum_k\sum_p d^k\tau_{ip}\,x_p^k\le VC(i) &amp;&amp;\forall i\quad\text{(cars reclassified at }i\text{)}
+\end{aligned} \tag{1}
+\]</span> The forcing row lets a car flow use block <span class="math inline">\(a\)</span> only if yard <span class="math inline">\(i(a)\)</span> forms it; the minimum-volume row asks that a formed block carry at least <span
+class="math inline">\(m_a\)</span> cars. The two rows point in opposite directions, so a yard and a car flow enter them with opposite signs. The capacity of a line segment is another <span class="math inline">\(H\)</span> row, counting every car
+whose trip covers the segment.</p>
+<table>
+<caption>The constraints of Barnhart, Jin and Vance (2000), their numbering, and ours.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">BJV</th>
+<th style="text-align: left;">In words</th>
+<th style="text-align: left;">Here</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(1)</td>
+<td style="text-align: left;">cost of each car flow’s block sequence</td>
+<td style="text-align: left;"><span class="math inline">\(c_p\)</span> of the car flow’s column</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">(2)</td>
+<td style="text-align: left;">a block used by a car flow is built, one row per block and car flow</td>
+<td style="text-align: left;"><span class="math inline">\(G^f\)</span>, forcing</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">(2<span class="math inline">\(&#39;\)</span>)</td>
+<td style="text-align: left;">the same, summed over car flows: weaker</td>
+<td style="text-align: left;">Sections 3 to 6 show what it loses and how the square recovers it</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">(3)</td>
+<td style="text-align: left;">each car flow takes one block sequence</td>
+<td style="text-align: left;"><span class="math inline">\(D_K\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">(4)</td>
+<td style="text-align: left;">a yard builds at most <span class="math inline">\(B(i)\)</span> blocks</td>
+<td style="text-align: left;">inside the yard’s columns</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">(5)</td>
+<td style="text-align: left;">a yard classifies at most <span class="math inline">\(VC(i)\)</span> cars</td>
+<td style="text-align: left;"><span class="math inline">\(H\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">(6)</td>
+<td style="text-align: left;">a car flow may split</td>
+<td style="text-align: left;">not allowed: a car flow is not split (RAS rule)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">(7)</td>
+<td style="text-align: left;">a block is built or not</td>
+<td style="text-align: left;"><span class="math inline">\(y_S^i\in\{0,1\}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">a built block carries its minimum volume (RAS rules)</td>
+<td style="text-align: left;"><span class="math inline">\(G^\ell\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="three-yards-nine-paths" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Three Yards, Nine Paths</h1>
+<p>The model of Section 1 has many rows of several kinds. Before any of them meets real data, we take the smallest instance that still has a gap, and carry it to the end. It is the example in Appendix B of BJV.</p>
+<p>Yard O sends four car flows: flow 1 of 2 cars to A, flow 2 of 1 car to B, flow 3 of 3 cars to C and flow 4 of 4 cars to D. Seven blocks may be built: OA, OB, OC, OD out of O, AB out of A, and BC, BD out of B. Yard O has tracks for 2 blocks, A for
+1 and B for 1. Each block a car rides is one handling, so a path costs its cars times its number of blocks. There is no minimum volume and no limit on cars reclassified: the only linking rows are the forcing rows.</p>
+<figure>
+<img src="figs/ch3_three_plans.png" style="width:100.0%"
+alt="The running example three times. (a) The LP plan with the forcing rows summed over flows: yard O builds OC with weight ½, OA and OD with weight ¼, OB and OD with weight ¼; every flow rides its direct block; cost 10. (b) The cheapest plan that leans on one unbuilt block: flow 4 rides OD, which O does not build; cost 11, one unit of residual. (c) The best plan: O builds OA and OD, A builds AB, B builds BC; cost 17. Thick blue: built; thin blue: built in part; dotted black: used but not built; dashed grey: not built, not used. A number on a block names the flows that ride it." />
+<figcaption aria-hidden="true">The running example three times. (a) The LP plan with the forcing rows summed over flows: yard O builds OC with weight ½, OA and OD with weight ¼, OB and OD with weight ¼; every flow rides its direct block; cost 10. (b)
+The cheapest plan that leans on one unbuilt block: flow 4 rides OD, which O does not build; cost 11, one unit of residual. (c) The best plan: O builds OA and OD, A builds AB, B builds BC; cost 17. Thick blue: built; thin blue: built in part; dotted
+black: used but not built; dashed grey: not built, not used. A number on a block names the flows that ride it.</figcaption>
+</figure>
+<div class="illustration" data-n="1" data-sub="Nine paths and sixteen yard columns">
+<p class="ihead"><em>Illustration 1</em> <strong>Nine paths and sixteen yard columns</strong></p>
+<p>Each flow’s columns are its paths from O (Table 2). Flow 1 has one path, flow 2 two, flows 3 and 4 three each: nine paths. Each yard’s columns are the sets of its outbound blocks within its tracks: O has 11 (none, one of four, or two of four), A
+has 2 and B has 3, sixteen in all. A joint choice takes one column of each of the seven subunits; there are <span class="math inline">\(18\times66=1{,}188\)</span> of them.</p>
+</div>
+<table>
+<caption>The nine paths of the running example. Cost: cars times blocks. Source: <code>bjv_trace.py</code>, section 1.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Flow</th>
+<th style="text-align: right;">Cars</th>
+<th style="text-align: left;">Path</th>
+<th style="text-align: left;">Blocks</th>
+<th style="text-align: right;">Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">O–A</td>
+<td style="text-align: left;">OA</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">O–B</td>
+<td style="text-align: left;">OB</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">O–A–B</td>
+<td style="text-align: left;">OA AB</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">O–C</td>
+<td style="text-align: left;">OC</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">O–B–C</td>
+<td style="text-align: left;">OB BC</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">O–A–B–C</td>
+<td style="text-align: left;">OA AB BC</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">O–D</td>
+<td style="text-align: left;">OD</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">O–B–D</td>
+<td style="text-align: left;">OB BD</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">O–A–B–D</td>
+<td style="text-align: left;">OA AB BD</td>
+<td style="text-align: right;">12</td>
+</tr>
+</tbody>
+</table>
+<div class="illustration" data-n="2" data-sub="The best plan, by hand">
+<p class="ihead"><em>Illustration 2</em> <strong>The best plan, by hand</strong></p>
+<p>Flow 1 has one path, so O must build OA, and O has one track left. Try each choice for it. With OD, flow 4 rides OD at 4; flows 2 and 3 go through A and B, at 2 and 9, with A building AB and B building BC; with flow 1 at 2 the plan costs 17
+(Figure 1(c)). With OC, flow 3 rides OC at 3, and flow 4 goes through A and B at 12, with B building BD: 19. With OB, flows 3 and 4 both need a block out of B, which builds only one: no plan. The optimum is <span
+class="math inline">\(z_{IP}=17\)</span>.</p>
+</div>
+<p>Every flow wants its direct block, at a total of <span class="math inline">\(2+1+3+4=10\)</span>, and O can build only two of the four. The gap between 10 and 17 is what yard O’s tracks cost. The next sections ask how much of it a price can
+see.</p>
+</section>
+<section id="rows-summed-where-the-price-stops" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Rows Summed: Where the Price Stops</h1>
+<p>BJV write the forcing rows summed over the flows, one row per block: <span class="math inline">\(\sum_k u^k_a-4\,y_a\le0\)</span>, where <span class="math inline">\(u^k_a\)</span> is 1 if flow <span class="math inline">\(k\)</span> rides block
+<span class="math inline">\(a\)</span>, <span class="math inline">\(y_a\)</span> is 1 if the block is built, and 4 is the number of flows. Seven rows replace fourteen. Large models write them this way because one row per flow and block grows with the
+product of the two.</p>
+<div class="illustration" data-n="3" data-sub="The LP plan with rows summed">
+<p class="ihead"><em>Illustration 3</em> <strong>The LP plan with rows summed</strong></p>
+<p>The LP mixes yard O’s columns: <span class="math inline">\(\{OC\}\)</span> with weight ½, <span class="math inline">\(\{OA,OD\}\)</span> with ¼ and <span class="math inline">\(\{OB,OD\}\)</span> with ¼. Block OA is then built ¼, OB ¼, OC ½ and OD
+½; A builds AB and B builds BD. Every flow rides its direct block (Figure 1(a)). Each summed row holds: on OA, <span class="math inline">\(1-4\cdot\tfrac14=0\)</span>; on OC, <span class="math inline">\(1-4\cdot\tfrac12=-1\)</span>. Yard O builds
+<span class="math inline">\(\tfrac32\)</span> blocks of the 2 it may, and the plan costs 10.</p>
+</div>
+<p>The bound side is as short. At the price <span class="math inline">\(\mu=0\)</span> the Lagrangian takes each subunit’s cheapest column: each flow its direct path, each yard any set at no cost. Its value is <span
+class="math inline">\(2+1+3+4=10\)</span>. A plan of 10 and a bound of 10 make <span class="math inline">\(z_{LP}=10\)</span>, a gap of 7, or 41.2% of the optimum.</p>
+<p>Could a price do better? A price <span class="math inline">\(\mu\)</span> on a summed row charges each flow that rides the block <span class="math inline">\(\mu\)</span>, and credits the yard that builds it <span
+class="math inline">\(4\mu\)</span>. With the same <span class="math inline">\(\mu\)</span> on every row, the flows pay <span class="math inline">\(4\mu\)</span> and the yards collect <span class="math inline">\(16\mu\)</span>: <span
+class="math inline">\(\mu=\tfrac12\)</span> gives a bound of 4, <span class="math inline">\(\mu=1\)</span> gives <span class="math inline">\(-2\)</span>. The price helps the yards more than it charges the flows, and the best price is 0.</p>
+<p>The plan escapes because a summed row was written for four flows. A quarter of block OA carries a whole flow, since <span class="math inline">\(1\le4\cdot\tfrac14\)</span>. The next section writes the rows one per flow, where it cannot.</p>
+</section>
+<section id="rows-per-flow-where-the-price-does-not-stop" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Rows per Flow: Where the Price Does Not Stop</h1>
+<p>With one row per flow and block, <span class="math inline">\(u^k_a-y_a\le0\)</span>, block OD built ½ lets only half of flow 4 through: <span class="math inline">\(1-\tfrac12=\tfrac12&gt;0\)</span>. The LP can no longer build a quarter of a block
+for a whole flow.</p>
+<div class="illustration" data-n="4" data-sub="Prices that make every path tie">
+<p class="ihead"><em>Illustration 4</em> <strong>Prices that make every path tie</strong></p>
+<p>The LP prices are 6 on flow 1’s use of OA, 6 on flow 3’s use of OC, 6 on flow 4’s use of OD, and 1, 3 and 2 on the use of OB by flows 2, 3 and 4. Add each price to the cost of the path that uses the block (Table 3). Flow 2’s two paths both cost 2;
+flow 3’s three paths all cost 9; flow 4’s two shorter paths cost 10. Each block out of O now returns 6 to the yard that builds it: <span class="math inline">\(6=1+3+2\)</span> on OB. Yard O builds two blocks and collects 12. The bound is <span
+class="math inline">\(8+2+9+10-12=17\)</span>, and the plan of Illustration 2 costs 17: <span class="math inline">\(z_{LP}=z_{IP}=17\)</span>.</p>
+</div>
+<table>
+<caption>Rows per flow: each path’s cost plus the LP prices on its blocks. Source: <code>bjv_trace.py</code>, section 4.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Flow</th>
+<th style="text-align: left;">Path</th>
+<th style="text-align: right;">Cost</th>
+<th style="text-align: right;">Price on its blocks</th>
+<th style="text-align: right;">Priced cost</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">O–A</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">O–B</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">O–A–B</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">O–C</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">O–B–C</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">O–A–B–C</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">O–D</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">O–B–D</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">O–A–B–D</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">12</td>
+</tr>
+</tbody>
+</table>
+<p>The price closes the gap when every flow has its own row: the price on a block is split among the flows that would use it, and the yard collects the sum. Large models cannot afford these rows. The next section keeps the summed rows and adds the
+square.</p>
+</section>
+<section id="squaring-the-residual" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Squaring the Residual</h1>
+<p>A plan whose flows ride a block the yard does not build leaves a residual on the summed row: <span class="math inline">\(r_a=\max\{0,\;\sum_ku^k_a-4y_a\}\)</span>, the integer slack taking up any room. With integer data each nonzero residual is at
+least 1, so <span class="math inline">\(\delta=1\)</span> and the threshold of the paper is <span class="math inline">\(\rho^*=(z_{IP}-z_{LR}(\mu))/\delta^2=(17-10)/1=7\)</span>. The augmented bound at <span class="math inline">\(\mu=0\)</span> is
+<span class="math display">\[
+z_{AU}(\rho)=\min\Bigl\{\,\sum_k c_{p_k}+\rho\sum_a r_a^2\Bigr\},
+\]</span> the minimum over all 1,188 joint choices.</p>
+<div class="illustration" data-n="5" data-sub="The cheapest plan for each amount of residual">
+<p class="ihead"><em>Illustration 5</em> <strong>The cheapest plan for each amount of residual</strong></p>
+<p>Group the joint choices by <span class="math inline">\(\sum_ar_a^2\)</span> and keep the cheapest of each group (Table 4). With no residual the cheapest is the best plan, 17. With one unit, it is 11: O builds OA and OC, A builds AB, flows 1 and 2
+go through A, flow 3 rides OC, and flow 4 rides OD, which nobody built (Figure 1(b)). With two to four units it is 10: every flow direct, with fewer blocks built.</p>
+</div>
+<table>
+<caption>Rows summed: the cheapest joint choice for each sum of squared residuals. Larger sums cost no less than 10 and never set the bound. Source: <code>bjv_trace.py</code>, section 5.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><span class="math inline">\(\sum_a r_a^2\)</span></th>
+<th style="text-align: right;">0</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cheapest plan</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Its line</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;"><span class="math inline">\(11+\rho\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(10+2\rho\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(10+3\rho\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(10+4\rho\)</span></td>
+</tr>
+</tbody>
+</table>
+<div class="illustration" data-n="6" data-sub="The bound as the penalty grows">
+<p class="ihead"><em>Illustration 6</em> <strong>The bound as the penalty grows</strong></p>
+<p>Each group is a line in <span class="math inline">\(\rho\)</span>; the bound is their lower envelope (Figure 2). At <span class="math inline">\(\rho=0\)</span> it is 10. Up to <span class="math inline">\(\rho=1\)</span> the cheapest line is <span
+class="math inline">\(10+2\rho\)</span>; from 1 to 6 it is <span class="math inline">\(11+\rho\)</span>, so the bound reads 12, 13, 14, 15, 16. At <span class="math inline">\(\rho=6\)</span>, <span class="math inline">\(11+6=17\)</span> ties the best
+plan, and from there on the bound is 17. A plan with zero residual attains it, so the bound certifies the plan: <span class="math inline">\(\rho_{\min}=6\)</span>, below the threshold 7.</p>
+</div>
+<figure>
+<img src="figs/ch3_lines.png" style="width:72.0%"
+alt="Rows summed: the augmented bound z_{AU}(\rho) (blue) is the lower envelope of one line per group of Table 4. It leaves the LP bound 10 at \rho=0, bends at (1,12), and meets the optimum 17 at \rho_{\min}=6, before the threshold \rho^*=7." />
+<figcaption aria-hidden="true">Rows summed: the augmented bound <span class="math inline">\(z_{AU}(\rho)\)</span> (blue) is the lower envelope of one line per group of Table 4. It leaves the LP bound 10 at <span class="math inline">\(\rho=0\)</span>,
+bends at <span class="math inline">\((1,12)\)</span>, and meets the optimum 17 at <span class="math inline">\(\rho_{\min}=6\)</span>, before the threshold <span class="math inline">\(\rho^*=7\)</span>.</figcaption>
+</figure>
+<p>The threshold says when the bound must close; <span class="math inline">\(\rho_{\min}\)</span> says when it does here. The difference is the cheapest plan with one unit of residual: it costs 11, not 10, so the square needs only <span
+class="math inline">\(17-11=6\)</span> to overtake it. The next section finds the minimum without listing the 1,188 joint choices.</p>
+</section>
+<section id="one-subunit-at-a-time" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> One Subunit at a Time</h1>
+<p>The minimum over joint choices is a dynamic program over the seven subunits, as the labels of Chapter 1 were a dynamic program over the nodes. Take the yards first, then the flows. A state records the blocks built so far and how many flows ride
+each block. At the end each state adds <span class="math inline">\(\rho\sum_ar_a^2\)</span>.</p>
+<div class="illustration" data-n="7" data-sub="Seven stages at ρ = 7">
+<p class="ihead"><em>Illustration 7</em> <strong>Seven stages at ρ = 7</strong></p>
+<p>After yard O there are 11 states, one per column; after A, 22; after B, 66. Flow 1 has one path and adds no state. Flows 2, 3 and 4 multiply the states by their paths, less the states that coincide (Table 5). Among the 792 final states the least
+value at <span class="math inline">\(\rho=7\)</span> is 17, reached with zero residual: the plan of Illustration 2, with its certificate.</p>
+</div>
+<table>
+<caption>The dynamic program over the subunits, yards first. A state: the blocks built and the number of flows on each block. Source: <code>bjv_trace.py</code>, section 6.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Stage</th>
+<th style="text-align: right;">O</th>
+<th style="text-align: right;">A</th>
+<th style="text-align: right;">B</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Columns</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">States after it</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">132</td>
+<td style="text-align: right;">330</td>
+<td style="text-align: right;">792</td>
+</tr>
+</tbody>
+</table>
+<p>On this example the states save little, since each flow adds its own use to every block. The square, though, sees only <span class="math inline">\(r_a\)</span>: on a built block no flow count matters, and on an unbuilt one only the count. Section
+9 builds on this: on the four-yard line, merging states that the square cannot tell apart is what keeps the program small.</p>
+</section>
+<section id="change-one-condition" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Change One Condition</h1>
+<p>A result is understood when we know what breaks it. Change one condition at a time.</p>
+<p><strong>Rows per flow.</strong> The LP bound is already 17 (Illustration 4); the square has nothing to add. The square earns its place where the rows had to be summed.</p>
+<p><strong>Yard O builds three blocks.</strong> O builds OA, OC and OD, A builds AB, and flow 2 goes through A: the optimum falls to 11. The LP with rows summed stays at 10, and the threshold falls to 1. More tracks at O leave less for the square to
+recover.</p>
+<p><strong>Yard O builds one block.</strong> It must be OA, for flow 1; flows 3 and 4 then both need a block out of B, which builds one. There is no plan, and no bound is needed.</p>
+<p>The running example has no minimum volume and no line capacity, so two flows never compete for anything: every pair cost of a yard and a flow is a credit. The next section takes a line of the RAS data where flows also compete.</p>
+</section>
+<section id="a-four-yard-line-of-the-ras-data" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> A Four-Yard Line of the RAS Data</h1>
+<p>The paper’s Example 5 is a four-yard line of the RAS 2026 data with every type of row: nine <span class="math inline">\(D\)</span> rows (six car flows and three yards), forcing and minimum-volume <span class="math inline">\(G\)</span> rows, and
+two <span class="math inline">\(H\)</span> rows, for the cars reclassified at yard b and the cars over segment b–c. There are 23 linking rows and 23,040 joint choices. Each car flow also has a column that leaves it unserved at $5 per car-mile of its
+shortest path, which keeps every demand level feasible.</p>
+<div class="illustration" data-n="8" data-sub="The four-yard line at normal demand">
+<p class="ihead"><em>Illustration 8</em> <strong>The four-yard line at normal demand</strong></p>
+<p>At normal demand, <span class="math inline">\(z_{LP}=513{,}508\)</span> and <span class="math inline">\(z_{IP}=556{,}000\)</span>. The LP forms half blocks that carry less than their minimum volume: half a yard decision and half a car flow balance
+each row on average. The augmented bound closes the gap with a certificate from <span class="math inline">\(\rho_{\min}=26{,}157\)</span>, below the threshold <span class="math inline">\(42{,}492\)</span>. At double demand the gap is 17.3%, and the
+bound closes it from 17% of its threshold (Table 6).</p>
+</div>
+<table>
+<caption>The rail examples at the root node, at the LP prices: the LP gap, the threshold, the least priced cost <span class="math inline">\(\bar c\)</span> of a choice with a one-step residual (it sets <span
+class="math inline">\(\rho_{\min}\)</span>), <span class="math inline">\(\rho_{\min}\)</span> as a percentage of <span class="math inline">\(\rho^*\)</span>, the gap closed at 10% and 50% of <span class="math inline">\(\rho^*\)</span>, and the nodes
+of branch-and-bound with the LP bound and with the augmented bound at <span class="math inline">\(1.01\rho^*\)</span>. Example 4 is the running example of Sections 2 to 7, with the rows summed; Example 6 is the service network design of More to Know.
+Source: the paper’s Table 6(a).</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Example</th>
+<th style="text-align: right;">LP gap (%)</th>
+<th style="text-align: right;"><span class="math inline">\(\rho^*\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\bar c\)</span>, one-step residual</th>
+<th style="text-align: right;"><span class="math inline">\(\rho_{\min}/\rho^*\)</span> (%)</th>
+<th style="text-align: right;">Closed at 10%</th>
+<th style="text-align: right;">Closed at 50%</th>
+<th style="text-align: right;">Nodes, LP bound</th>
+<th style="text-align: right;">Nodes, AU bound</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">4 (<span class="math inline">\(z_{LP}=10\)</span>, <span class="math inline">\(z_{IP}=17\)</span>)</td>
+<td style="text-align: right;">41.2</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">86</td>
+<td style="text-align: right;">20.0</td>
+<td style="text-align: right;">64.3</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">5, normal demand</td>
+<td style="text-align: right;">7.6</td>
+<td style="text-align: right;">42,492</td>
+<td style="text-align: right;">529,843.4</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">39.2</td>
+<td style="text-align: right;">88.4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5, double demand</td>
+<td style="text-align: right;">17.3</td>
+<td style="text-align: right;">207,158</td>
+<td style="text-align: right;">1,159,546.1</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">84.8</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">6 (<span class="math inline">\(\delta=0.05\)</span>)</td>
+<td style="text-align: right;">35.0</td>
+<td style="text-align: right;">980</td>
+<td style="text-align: right;">6.95</td>
+<td style="text-align: right;">2.04</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">2,387</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<div class="illustration" data-n="9" data-sub="Yard b: build, merge, compete">
+<p class="ihead"><em>Illustration 9</em> <strong>Yard b: build, merge, compete</strong></p>
+<p>Car flow a<span class="math inline">\(\to\)</span>c is reclassified at yard b onto block b<span class="math inline">\(\to\)</span>c, which car flow b<span class="math inline">\(\to\)</span>c uses from its origin. Let <span
+class="math inline">\(y\)</span> be the column of yard b that forms block b<span class="math inline">\(\to\)</span>c, <span class="math inline">\(p\)</span> the column of car flow a<span class="math inline">\(\to\)</span>c, and <span
+class="math inline">\(q\)</span> the column of car flow b<span class="math inline">\(\to\)</span>c. In units of 50 cars, forming and using the block complement each other: <span class="math inline">\(K_{yp}=-29\rho\)</span> and <span
+class="math inline">\(K_{yq}=-43\rho\)</span>. The two car flows load the same minimum-volume row and the same segment, so <span class="math inline">\(K_{pq}=+12\rho\)</span>.</p>
+<p>The signs read as operations. The yard and each flow merge; the two flows compete. At normal demand the two requests still complement each other, since serving either one opens the corridor b<span class="math inline">\(\to\)</span>c<span
+class="math inline">\(\to\)</span>d and the other uses it. At double demand they compete, since yard b cannot classify both flows or segment b–c cannot carry both (Figure 3).</p>
+</div>
+<figure>
+<img src="figs/fig09_yard_b.png" style="width:100.0%"
+alt="The four-yard line, yard b as the yard of interest. Top left, normal demand: serving a\toc, b\toc or both makes yards b and c form the corridor b\toc\tod, with 800, 850 or 950 cars on b\toc against its minimum of 700. Top right, double demand: serving both overflows yard b or segment b–c. Bottom: the constraints that the three columns share, in units of 50 cars, and their entries of K, in units of \rho." />
+<figcaption aria-hidden="true">The four-yard line, yard b as the yard of interest. Top left, normal demand: serving a<span class="math inline">\(\to\)</span>c, b<span class="math inline">\(\to\)</span>c or both makes yards b and c form the corridor
+b<span class="math inline">\(\to\)</span>c<span class="math inline">\(\to\)</span>d, with 800, 850 or 950 cars on b<span class="math inline">\(\to\)</span>c against its minimum of 700. Top right, double demand: serving both overflows yard b or
+segment b–c. Bottom: the constraints that the three columns share, in units of 50 cars, and their entries of <span class="math inline">\(K\)</span>, in units of <span class="math inline">\(\rho\)</span>.</figcaption>
+</figure>
+</section>
+<section id="what-must-stay-exact" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> What Must Stay Exact</h1>
+<p>The exact dynamic program on the four-yard line visits 38,078 states when the nine subunits are taken in sequence. Merging states (Chapter 1, More to Know) cuts the count and keeps a lower bound, but the bound depends on which constraints are
+merged. Table 7 compares merging rules at <span class="math inline">\(\rho=1.01\rho^*\)</span>, and Figure 4 follows them as the penalty grows.</p>
+<table>
+<caption>What stays exact on the four-yard line at normal demand, <span class="math inline">\(\rho=1.01\rho^*\)</span> (<span class="math inline">\(z_{LR}(\mu)=513{,}508.2\)</span>, <span class="math inline">\(z_{IP}=556{,}000\)</span>). Upper part:
+merging rules. Middle: grouping by yard with the shared totals exact. Lower part: the penalty applied only to the constraints inside each group of subunits, the constraints shared between groups priced at <span class="math inline">\(\mu\)</span>;
+random groups are means over 30 draws. Source: the paper’s Table 8(a).</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Cells or states</th>
+<th style="text-align: right;">Bound</th>
+<th style="text-align: right;">Gap closed (%)</th>
+<th style="text-align: left;">Back-tracked choice</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">No merging</td>
+<td style="text-align: right;">38,078</td>
+<td style="text-align: right;">556,000</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">optimal, certificate</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Value cells, <span class="math inline">\(\varepsilon\)</span> up to half the gap</td>
+<td style="text-align: right;">37,886</td>
+<td style="text-align: right;">556,000</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">optimal, certificate</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Flow constraints exact, volume in bands of 32</td>
+<td style="text-align: right;">34,334</td>
+<td style="text-align: right;">556,000</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">optimal, certificate</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">All constraints in bands of 4</td>
+<td style="text-align: right;">18,761</td>
+<td style="text-align: right;">554,346.2</td>
+<td style="text-align: right;">96.1</td>
+<td style="text-align: left;">feasible, 556,000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">All constraints in bands of 8</td>
+<td style="text-align: right;">9,456</td>
+<td style="text-align: right;">513,508.2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">feasible, 556,000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Flow constraints merged whole</td>
+<td style="text-align: right;">37,886</td>
+<td style="text-align: right;">529,843.4</td>
+<td style="text-align: right;">38.4</td>
+<td style="text-align: left;">infeasible</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Grouped by yard, shared totals exact</td>
+<td style="text-align: right;">354 + 1,815</td>
+<td style="text-align: right;">556,000</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: left;">optimal, certificate</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Each subunit alone</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">513,508.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">By yard; 14 inside</td>
+<td style="text-align: right;">299</td>
+<td style="text-align: right;">513,508.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">{a, ab, ac} and the six that move together; 13 inside</td>
+<td style="text-align: right;">666</td>
+<td style="text-align: right;">513,508.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random groups of 5</td>
+<td style="text-align: right;">267</td>
+<td style="text-align: right;">513,508.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Random groups of 6</td>
+<td style="text-align: right;">1,106</td>
+<td style="text-align: right;">514,869.5</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random groups of 7</td>
+<td style="text-align: right;">2,823</td>
+<td style="text-align: right;">516,230.8</td>
+<td style="text-align: right;">6.4</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Random groups of 8</td>
+<td style="text-align: right;">11,283</td>
+<td style="text-align: right;">523,312.7</td>
+<td style="text-align: right;">23.1</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Random groups of 9</td>
+<td style="text-align: right;">34,589</td>
+<td style="text-align: right;">556,000.0</td>
+<td style="text-align: right;">100.0</td>
+<td style="text-align: left;">–</td>
+</tr>
+</tbody>
+</table>
+<p>Three readings. Keeping the 15 flow constraints exact, with uses <span class="math inline">\(-1\)</span>, 0 and 1, loses nothing, even with the volume rows in bands of 32. Merging the flow constraints whole stops at 38.4% of the gap, and its
+back-tracked choice is infeasible. Grouping the subunits by yard keeps the bound at 556,000 with <span class="math inline">\(354+1{,}815\)</span> states, when the groups pass their shared totals exactly; when they pass only the LP prices, the bound
+falls back to 513,508. What has to pass between groups is the shared total, not its price.</p>
+<figure>
+<img src="figs/fig15_envelope.png" style="width:72.0%"
+alt="The four-yard line at normal demand: the gap closed by each merging rule as the penalty grows. Blue: the exact dynamic program, z_{AU}. The merged bounds are drawn in teal, purple and black, each rule with its own line and marker. Value cells, cut with \varepsilon at half the gap, stay at z_{LP} through 0.5\rho^* while their number grows from 9 at \rho=0 to 12,683." />
+<figcaption aria-hidden="true">The four-yard line at normal demand: the gap closed by each merging rule as the penalty grows. Blue: the exact dynamic program, <span class="math inline">\(z_{AU}\)</span>. The merged bounds are drawn in teal, purple
+and black, each rule with its own line and marker. Value cells, cut with <span class="math inline">\(\varepsilon\)</span> at half the gap, stay at <span class="math inline">\(z_{LP}\)</span> through <span class="math inline">\(0.5\rho^*\)</span>
+while their number grows from 9 at <span class="math inline">\(\rho=0\)</span> to 12,683.</figcaption>
+</figure>
+<p><strong>One subunit at a time.</strong> Table 8 starts a search from 40 random plans and moves a few subunits at a time, with the multipliers and the penalty held fixed. One subunit at a time reaches the joint minimum from 10% of the starts.
+Exchange over every group of four reaches it from 68%. Group-by-group minimization reaches it from 92% only when one group holds the six subunits that must move together: yard b changes its block, yard c forms block c<span
+class="math inline">\(\to\)</span>d, and four car flows move onto the new blocks. The dynamic program needs no such choice.</p>
+<table>
+<caption>The four-yard line: moving subunits in groups, from 40 random starts at the LP prices and <span class="math inline">\(\rho=1.01\rho^*\)</span>. Source: the generated table <code>tab_groups</code> of the paper’s experiments package.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">Starts reaching the joint minimum (%)</th>
+<th style="text-align: right;">Mean excess when stopped</th>
+<th style="text-align: right;">Seconds per start</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Exchange, groups of 1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">96,464.6</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Exchange, groups of 2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">40,802.5</td>
+<td style="text-align: right;">0.04</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Exchange, groups of 3</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">11,732.1</td>
+<td style="text-align: right;">0.20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Exchange, groups of 4</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">5,447.0</td>
+<td style="text-align: right;">0.86</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Group by group, by yard {a, ab, ac, ad} {b, bc, bd} {c, cd}</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">18,612.4</td>
+<td style="text-align: right;">0.01</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Group by group, {a, ab, ac} + the six that move together</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">17,693.7</td>
+<td style="text-align: right;">0.03</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Group by group, car flows, then yards</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">76,651.7</td>
+<td style="text-align: right;">0.03</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-regions-of-the-ras-network" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> The Regions of the RAS Network</h1>
+<figure>
+<img src="figs/fig11_ras_regions.png" style="width:80.0%" alt="The RAS 2026 network, yards by level, drawn from its node file; light grey dots are track nodes. Solid rectangle: Alabama and Georgia; dashed: Georgia and northeast Florida." />
+<figcaption aria-hidden="true">The RAS 2026 network, yards by level, drawn from its node file; light grey dots are track nodes. Solid rectangle: Alabama and Georgia; dashed: Georgia and northeast Florida.</figcaption>
+</figure>
+<p><strong>Two five-yard regions.</strong> Alabama and Georgia, and Georgia and northeast Florida, have 10 and 12 car flows, 35 and 42 block sequences, and 20 and 19 candidate blocks. HiGHS solves each complete 0-1 program in under 0.1 seconds and
+gives a reference optimum. The augmented bound closes most of the gap well below the threshold; for Alabama and Georgia the largest penalty run was half the threshold, where it closed 98.4% of the gap.</p>
+<p><strong>The Southeast region.</strong> The Southeast has 72 car flows, 126 candidate blocks, 380 block sequences and 681 linking rows. Table 9 runs it at 0.5, 1.0 and 2.0 times the demand. The joint minimization is a 0-1 program with the square
+written exactly by chords, solved by HiGHS.</p>
+<table>
+<caption>The Southeast region of the RAS 2026 data, merchandise traffic. Source: the generated table <code>tab_ras_se</code> of the paper’s experiments package.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Southeast region</th>
+<th style="text-align: right;">0.5× demand</th>
+<th style="text-align: right;">1.0× demand</th>
+<th style="text-align: right;">2.0× demand</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Car flows / cars</td>
+<td style="text-align: right;">72 / 34,438</td>
+<td style="text-align: right;">72 / 68,875</td>
+<td style="text-align: right;">72 / 137,750</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(z_{LP}\)</span></td>
+<td style="text-align: right;">21,462,309</td>
+<td style="text-align: right;">36,487,013</td>
+<td style="text-align: right;">68,108,242</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(z_{IP}\)</span> (HiGHS, seconds)</td>
+<td style="text-align: right;">22,551,751 (3.15)</td>
+<td style="text-align: right;">37,050,548 (0.25)</td>
+<td style="text-align: right;">68,388,043 (0.04)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LP gap (%)</td>
+<td style="text-align: right;">4.83</td>
+<td style="text-align: right;">1.52</td>
+<td style="text-align: right;">0.41</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">HiGHS root with cuts, gap left (%)</td>
+<td style="text-align: right;">0.95</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Closed at 1, 10, 25, 50% of <span class="math inline">\(\rho^*\)</span> (%)</td>
+<td style="text-align: right;">26 / 63 / 93 / 100</td>
+<td style="text-align: right;">44 / 71 / 93 / 100</td>
+<td style="text-align: right;">100 / 100 / 100 / 100</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">One joint minimization at <span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: right;">closed, 3.1 s</td>
+<td style="text-align: right;">closed, 1.4 s</td>
+<td style="text-align: right;">closed, 0.3 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Most fractional branching, 150 s</td>
+<td style="text-align: right;">4,996, not finished</td>
+<td style="text-align: right;">7,413, not finished</td>
+<td style="text-align: right;">359, 6.0 s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Layers by child bounds, 150 s</td>
+<td style="text-align: right;">195, not finished</td>
+<td style="text-align: right;">1,024, not finished</td>
+<td style="text-align: right;">14, 1.5 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Blocks built / flows served / via a hub</td>
+<td style="text-align: right;">38 / 65 / 33</td>
+<td style="text-align: right;">59 / 70 / 20</td>
+<td style="text-align: right;">68 / 72 / 12</td>
+</tr>
+</tbody>
+</table>
+<p>At every demand level one joint minimization at the threshold closes the gap with a certificate, where branch-and-bound on the LP bound does not finish in 150 seconds at the two lower levels. Table 10 asks how to set the penalty without the
+optimum: one minimization at the threshold, set from the optimum or from an incumbent 1% above it, closes the gap in one round; raising the penalty in steps takes up to six rounds; and a fixed penalty with the multipliers updated by the method of
+multipliers does not close it in six rounds at 0.5× and 1.0× demand.</p>
+<table>
+<caption>Four ways to set the penalty on the Southeast region: the joint minimizations needed until the bound reaches <span class="math inline">\(z_{IP}\)</span> with a certificate, and their total seconds. Source: the paper’s Table 9.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Penalty</th>
+<th style="text-align: right;">0.5×</th>
+<th style="text-align: right;">1.0×</th>
+<th style="text-align: right;">2.0×</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">One joint minimization at <span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: right;">1 (3.1 s)</td>
+<td style="text-align: right;">1 (1.4 s)</td>
+<td style="text-align: right;">1 (0.3 s)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Raise: 1, 10, 25, 50% of <span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: right;">4 (97.3 s)</td>
+<td style="text-align: right;">4 (13.3 s)</td>
+<td style="text-align: right;">1 (1.9 s)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Double from 1% of <span class="math inline">\(\rho^*\)</span></td>
+<td style="text-align: right;">6 (217.3 s)</td>
+<td style="text-align: right;">6 (30.8 s)</td>
+<td style="text-align: right;">1 (1.7 s)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fixed 10% of <span class="math inline">\(\rho^*\)</span>, multipliers updated</td>
+<td style="text-align: right;">not in 6 (210.6 s)</td>
+<td style="text-align: right;">not in 6 (48.4 s)</td>
+<td style="text-align: right;">1 (0.5 s)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">One joint minimization at <span class="math inline">\(\rho^*\)</span>, incumbent <span class="math inline">\(1.01z_{IP}\)</span></td>
+<td style="text-align: right;">1 (2.5 s)</td>
+<td style="text-align: right;">1 (0.6 s)</td>
+<td style="text-align: right;">1 (0.1 s)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Raise: 1, 10, 25, 50% of <span class="math inline">\(\rho^*\)</span>, incumbent <span class="math inline">\(1.01z_{IP}\)</span></td>
+<td style="text-align: right;">3 (85.5 s)</td>
+<td style="text-align: right;">3 (12.0 s)</td>
+<td style="text-align: right;">1 (1.0 s)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">HiGHS on the whole 0-1 program</td>
+<td style="text-align: right;">3.15 s</td>
+<td style="text-align: right;">0.25 s</td>
+<td style="text-align: right;">0.04 s</td>
+</tr>
+</tbody>
+</table>
+<table>
+<caption>How far the bound at the root stays from the optimum, in % of <span class="math inline">\(z_{IP}\)</span>, by five methods. Source: the paper’s Table 10.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Instance</th>
+<th style="text-align: right;">LP, compact form</th>
+<th style="text-align: right;">Lagrangian, optimal</th>
+<th style="text-align: right;">Lagrangian, subgradient</th>
+<th style="text-align: right;">HiGHS root with cuts</th>
+<th style="text-align: right;"><span class="math inline">\(z_{AU}(\rho^*,\mu)\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(z_{IP}\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Example 3 (GAP <span class="math inline">\(2×7\)</span>)</td>
+<td style="text-align: right;">3.4</td>
+<td style="text-align: right;">1.6</td>
+<td style="text-align: right;">1.6</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">91.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Example 4, linking together</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">41.2</td>
+<td style="text-align: right;">41.2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">17.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Example 4, linking one by one</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">17.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Example 5, normal demand</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">7.6</td>
+<td style="text-align: right;">24.9</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">556,000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Example 5, double demand</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">17.3</td>
+<td style="text-align: right;">20.8</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,194,000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Example 6</td>
+<td style="text-align: right;">35.0</td>
+<td style="text-align: right;">35.0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RAS Southeast, 0.5<span class="math inline">\(×\)</span></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">4.8</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.95</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">22,551,751</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RAS Southeast, 1.0<span class="math inline">\(×\)</span></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">37,050,548</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RAS Southeast, 2.0<span class="math inline">\(×\)</span></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.41</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">68,388,043</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Larger regions (not yet verified for the paper).</strong> The same computation was run on larger cuts of the network by longitude, and on the national instance, with HiGHS for the joint minimization and limits of 900 seconds per solve
+(3,000 on the national instance). Table 12 is printed by one command from the run records.</p>
+<table style="width:100%;">
+<caption>Larger regions of the RAS 2026 data. The joint minimization is HiGHS on the 0-1 program with the square written by chords, not the dynamic program; the threshold uses the HiGHS optimum, or the incumbent where HiGHS stopped. Source:
+<code>experiments/large_scale/large_scale_table.py</code> over <code>experiments/large_scale/results/</code>.</caption>
+<colgroup>
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+<col style="width: 11%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Region</th>
+<th style="text-align: right;">Car flows</th>
+<th style="text-align: right;">Sequences</th>
+<th style="text-align: right;">Linking rows</th>
+<th style="text-align: right;">LP gap (% of z_IP)</th>
+<th style="text-align: left;">HiGHS whole 0-1</th>
+<th style="text-align: left;">Joint min. at 1.01ρ*</th>
+<th style="text-align: left;">at 0.5ρ*</th>
+<th style="text-align: left;">at 0.1ρ*</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Southeast</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">380</td>
+<td style="text-align: right;">681</td>
+<td style="text-align: right;">1.52%</td>
+<td style="text-align: left;">optimal, 0.2 s</td>
+<td style="text-align: left;">100.0%, certificate, 1 s</td>
+<td style="text-align: left;">100.0%, certificate, 2 s</td>
+<td style="text-align: left;">70.8%, 3 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Northeast</td>
+<td style="text-align: right;">145</td>
+<td style="text-align: right;">1,465</td>
+<td style="text-align: right;">3,292</td>
+<td style="text-align: right;">0.87%</td>
+<td style="text-align: left;">optimal, 0.2 s</td>
+<td style="text-align: left;">100.0%, certificate, 2 s</td>
+<td style="text-align: left;">100.0%, certificate, 31 s</td>
+<td style="text-align: left;">84.2%, 13 s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Central North</td>
+<td style="text-align: right;">151</td>
+<td style="text-align: right;">1,621</td>
+<td style="text-align: right;">3,399</td>
+<td style="text-align: right;">1.61%</td>
+<td style="text-align: left;">optimal, 6.8 s</td>
+<td style="text-align: left;">100.0%, certificate, 42 s</td>
+<td style="text-align: left;">100.0%, certificate, 384 s</td>
+<td style="text-align: left;">76.1%, 513 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">East (Southeast and Northeast)</td>
+<td style="text-align: right;">332</td>
+<td style="text-align: right;">3,765</td>
+<td style="text-align: right;">8,229</td>
+<td style="text-align: right;">1.07%</td>
+<td style="text-align: left;">optimal, 4.0 s</td>
+<td style="text-align: left;">100.0%, certificate, 149 s</td>
+<td style="text-align: left;">100.0%, certificate, 320 s</td>
+<td style="text-align: left;">70.0%, 900 s, stopped at the time limit (dual bound)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">East and Central</td>
+<td style="text-align: right;">1,096</td>
+<td style="text-align: right;">20,054</td>
+<td style="text-align: right;">43,077</td>
+<td style="text-align: right;">0.71% (to the incumbent)</td>
+<td style="text-align: left;">stopped at 900 s, its gap 0.08%</td>
+<td style="text-align: left;">76.1% of the gap to the incumbent, 900 s, stopped at the time limit (dual bound)</td>
+<td style="text-align: left;">76.1% of the gap to the incumbent, 900 s, stopped at the time limit (dual bound)</td>
+<td style="text-align: left;">6.6% of the gap to the incumbent, 904 s, stopped at the time limit (dual bound)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">National</td>
+<td style="text-align: right;">1,519</td>
+<td style="text-align: right;">32,123</td>
+<td style="text-align: right;">69,023</td>
+<td style="text-align: right;">0.90% (to the incumbent)</td>
+<td style="text-align: left;">stopped at 3000 s, its gap 0.16%</td>
+<td style="text-align: left;">72.0% of the gap to the incumbent, 3000 s, stopped at the time limit (dual bound)</td>
+<td style="text-align: left;">71.8% of the gap to the incumbent, 3000 s, stopped at the time limit (dual bound)</td>
+<td style="text-align: left;">not run (the run ended)</td>
+</tr>
+</tbody>
+</table>
+<p>Two readings. Up to the East region, the bound reaches the optimum with a certificate at the threshold and at half of it, and HiGHS solves the whole 0-1 program faster than one joint minimization; the square adds a certificate there, not speed.
+From East and Central on, HiGHS stops at its limit on both programs, and the joint minimization by a general solver does worse than the solver’s own bound. This is where the work is stuck: at this size the joint minimization needs the structure of
+Sections 6 and 9, yards with their car flows as groups meeting through exact totals, not a general solver on the square.</p>
+</section>
+<section id="good-to-know" class="level1" data-number="11">
+<h1 data-number="11"><span class="header-section-number">11</span> Good to Know</h1>
+<p><strong>Forcing and volume point in opposite directions.</strong> A yard that forms a block and a car flow that uses it enter the forcing and minimum-volume rows from opposite sides. Their pair cost is negative: they merge. Two car flows on one
+segment or through one yard enter the capacity rows from the same side: they compete.</p>
+<p><strong>Write the forcing rows one per car flow where you can.</strong> Summed over flows, the rows let a quarter-built block carry a whole flow, and the LP falls from 17 to 10 on the running example; one row per flow loses nothing. The square
+recovers what the sum lost, from a penalty below its threshold, but the tighter rows are cheaper when they fit.</p>
+<p><strong>Group by yard, and pass totals.</strong> A yard and its car flows can be minimized together, and the groups can meet through the totals they share. Prices alone between groups give back the LP bound.</p>
+<p><strong>At regional size a solver is fast.</strong> Up to a few hundred car flows, HiGHS solves the whole 0-1 program in seconds. What the augmented bound adds there is a certificate at each node, and the knowledge of which totals must be kept,
+not speed.</p>
+</section>
+<section id="more-to-know" class="level1" data-number="12">
+<h1 data-number="12"><span class="header-section-number">12</span> More to Know</h1>
+<p><strong>Service network design.</strong> The paper’s Example 6 is Example 1 of Hewitt and Lehuédé (2026): a line a<span class="math inline">\(\to\)</span>b<span class="math inline">\(\to\)</span>c<span class="math inline">\(\to\)</span>d, a
+vehicle that costs 1 per segment and carries 1 unit, and three shipments of 0.75, 0.55 and 0.65 units with windows of departure times. No two shipments fit in one vehicle, so <span class="math inline">\(z_{IP}=7\)</span>. The time-expanded relaxation
+pays only for loads, <span class="math inline">\(z_{LP}=4.55\)</span>; their valid inequalities raise it to 6. Loads are multiples of 0.05, so <span class="math inline">\(\delta=0.05\)</span> and <span
+class="math inline">\(\rho^*=(7-4.55)/0.05^2=980\)</span>. The augmented bound is 6.1075 at 1% of <span class="math inline">\(\rho^*\)</span>, already above the valid inequalities, and reaches 7 with zero residual from <span
+class="math inline">\(\rho_{\min}=20\)</span>. A consolidation on an arc in their formulation is one entry of the menu “load on the timed arc, least cost” that the dynamic program builds, and their relaxation over a subset of consolidations plays the
+role of merged states; refining the understated constraints corresponds to refining time points in dynamic discretization discovery (Boland et al. 2017).</p>
+<p><strong>The national instance.</strong> The national network has 1,519 car flows and 32,123 block sequences, and its joint minimization is too large for one dynamic program. The plan is the group partition of Section 9: yards with their car flows
+as groups, meeting through exact totals.</p>
+</section>
+<section id="summary" class="level1" data-number="13">
+<h1 data-number="13"><span class="header-section-number">13</span> Summary</h1>
+<p>In blocking, yards and car flows are different subunits, and forcing rows join them. On three yards and nine paths, one forcing row per flow and block lets the LP prices tie every path and close the gap at 17. Summed over flows, the rows let a
+quarter-built block carry a whole flow and the LP stops at 10; no price helps. The square charges each plan that leans on an unbuilt block: the bound climbs as <span class="math inline">\(11+\rho\)</span> and certifies the best plan from <span
+class="math inline">\(\rho=6\)</span>, below the threshold 7, and a dynamic program over the seven subunits finds it. On a four-yard line of the RAS data, flows also compete, and the square closes a 7.6% gap below its threshold; which constraints
+stay exact decides the bound, and groups by yard must pass their shared totals, not their prices. On the regions of the RAS network one joint minimization at the threshold closes the gap with a certificate; at the largest sizes a general solver
+stops, and the grouped dynamic program is the next step.</p>
+</section>
+<section id="reference-notes" class="level1" data-number="14">
+<h1 data-number="14"><span class="header-section-number">14</span> Reference Notes</h1>
+<p>The blocking model on columns follows Barnhart, Jin and Vance (2000), with the disaggregated forcing rows of Magnanti and Wong (1984) and the minimum block volume of the RAS rules. Earlier blocking work: Bodin et al. (1980), Van Dyke (1986),
+Keaton (1989, 1992), Newton, Barnhart and Vance (1998), Ahuja, Jha and Liu (2007). The data are the INFORMS RAS 2026 problem-solving competition data (Li and Zhou 2026, release v2.1). Service network design follows Hewitt and Lehuédé (2026); dynamic
+discretization discovery is due to Boland et al. (2017). Merged states are the state-space relaxation of Christofides, Mingozzi and Toth (1981). The numbers are from the paper, <em>Branch and Second-Order Pricing for Closing the Gap in Transportation
+Networks</em> (Version 8.10), Sections 5 and 6, from the tables its experiments package generates, and, for the larger regions, from the run records named under Table 12.</p>
+</section>
+<section id="exercises" class="level1 unnumbered">
+<h1 class="unnumbered">Exercises</h1>
+<div class="exercise" data-n="1" data-sub="Residuals by hand">
+<p class="exhead"><b>1</b> Residuals by hand</p>
+<p>For the plan of Figure 1(b), write the residual of each of the seven summed rows, with the integer slack taking up any room. What is its value at <span class="math inline">\(\rho=3\)</span>, and is it the minimizer there?</p>
+</div>
+<div class="exercise" data-n="2" data-sub="Three tracks at O">
+<p class="exhead"><b>2</b> Three tracks at O</p>
+<p>Let yard O build three blocks. Find the best plan, its cost, and the threshold <span class="math inline">\(\rho^*\)</span> at <span class="math inline">\(\mu=0\)</span> with the rows summed.</p>
+</div>
+<div class="exercise" data-n="3" data-sub="Signs of the pair costs">
+<p class="exhead"><b>3</b> Signs of the pair costs</p>
+<p>In (1), write the residuals of the forcing row of block <span class="math inline">\(a\)</span> and car flow <span class="math inline">\(k\)</span>, and of the minimum-volume row of block <span class="math inline">\(a\)</span>, for a yard column
+<span class="math inline">\(S\ni a\)</span> and a car flow column <span class="math inline">\(p\ni a\)</span>. Show that their cross term is negative and the cross term of two car flows on the volume row is positive.</p>
+</div>
+<div class="exercise" data-n="4" data-sub="Summed forcing">
+<p class="exhead"><b>4</b> Summed forcing</p>
+<p>Sum the forcing rows of block <span class="math inline">\(a\)</span> over the car flows that may use it, with the yard column multiplied by their number. Why is the LP of the summed form weaker? Use the bounds 17 and 10 of Sections 3 and 4.</p>
+</div>
+<div class="exercise" data-n="5" data-sub="Where the gap lives">
+<p class="exhead"><b>5</b> Where the gap lives</p>
+<p>From Table 7, how many of the 23 linking constraints lie inside the groups by yard, and how much of the gap does each grouping close when the shared constraints are only priced? What does random grouping of 8 of the 9 subunits close? What does
+this say about where the gap of the four-yard line lives?</p>
+</div>
+</section>
+<section id="solutions" class="level1 unnumbered">
+<h1 class="unnumbered">Solutions</h1>
+<div class="solution" data-n="1">
+<p><strong>1.</strong> O builds OA and OC, A builds AB, B builds nothing. Flows 1 and 2 ride OA, flow 2 rides AB, flow 3 rides OC, flow 4 rides OD. Row OA: <span class="math inline">\(2-4=-2\)</span>, slack 2, residual 0; rows AB and OC: <span
+class="math inline">\(1-4=-3\)</span>, residual 0; row OD: <span class="math inline">\(1-0=1\)</span>, residual 1; rows OB, BC, BD: no flow, residual 0. The value is <span class="math inline">\(11+3\cdot1=14\)</span>, which is <span
+class="math inline">\(z_{AU}(3)\)</span>: it is the minimizer.</p>
+</div>
+<div class="solution" data-n="2">
+<p><strong>2.</strong> O builds OA, OC and OD, A builds AB; flow 2 goes through A at 2, the others ride their direct blocks: <span class="math inline">\(2+2+3+4=11\)</span>. With rows summed the LP stays at 10, so <span
+class="math inline">\(\rho^*=(11-10)/1=1\)</span>.</p>
+</div>
+<div class="solution" data-n="3">
+<p><strong>3.</strong> Forcing: <span class="math inline">\(r^f=x_p-y_S\)</span>, so the square has the cross term <span class="math inline">\(-2\rho\,x_py_S\)</span>: negative, the yard and the car flow merge. Minimum volume: <span
+class="math inline">\(r^\ell=m_ay_S-d^kx_p-\dots\)</span>, cross term <span class="math inline">\(-2\rho\,m_ad^k\,y_Sx_p\)</span>: negative again. Two car flows <span class="math inline">\(k,k&#39;\)</span> on the volume row: <span
+class="math inline">\((-d^kx_p-d^{k&#39;}x_{p&#39;})^2\)</span> has the cross term <span class="math inline">\(+2\rho\,d^kd^{k&#39;}x_px_{p&#39;}\)</span>: positive, they compete for the row’s slack.</p>
+</div>
+<div class="solution" data-n="4">
+<p><strong>4.</strong> The summed row allows a fractional yard column to cover several car flows at once: <span class="math inline">\(n\)</span> car flows each using block <span class="math inline">\(a\)</span> at a fraction need only <span
+class="math inline">\(\sum_k x^k\le n\,y\)</span>, so <span class="math inline">\(y\)</span> can be as small as the average use, while the disaggregated rows ask <span class="math inline">\(y\ge x^k\)</span> for each <span
+class="math inline">\(k\)</span>, as large as the largest use. The LP of the summed form therefore pays less for the yard, 10 against 17 on the running example.</p>
+</div>
+<div class="solution" data-n="5">
+<p><strong>5.</strong> By yard, 14 of the 23 constraints lie inside the groups, and with the 9 shared ones only priced the bound stays at 513,508.2: none of the gap closes. Random groups of 8 close 23.1% on average, and all 9 in one group close it.
+The gap lives in the constraints shared between yard groups. Passing their exact totals between the groups, as the grouped dynamic program does, closes it with <span class="math inline">\(354+1{,}815\)</span> states.</p>
+</div>
+</section>
+</main>
+<footer>Second-order pricing teaching series, Version 8.10. The numbers are those of the paper's tables, rebuilt from its run files; the chapter's source is <code>teaching/chapter/</code>.</footer>
+<script>
+{
+const DATA = {"env":{"theta":[0.0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0,1.05,1.1,1.15,1.2,1.25,1.3,1.35,1.4,1.45,1.5,1.55,1.6,1.65,1.7,1.75,1.8,1.85,1.9,1.95,2.0],"rules":{"No merging":{"closed":[1.3698576693930362e-13,25.000000000000206,39.22156850067899,49.22156850067896,58.443137001357755,63.44313700135775,68.44313700135773,73.44313700135771,78.4431370013577,83.44313700135768,88.44313700135767,93.44313700135766,98.44313700135766,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999]},"Flow constraints exact, volume in bands of 32":{"closed":[1.3698576693930362e-13,25.000000000000206,39.22156850067899,49.22156850067896,58.443137001357755,63.44313700135775,68.44313700135773,73.44313700135771,78.4431370013577,83.44313700135768,88.44313700135767,93.44313700135766,98.44313700135766,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999]},"All constraints in bands of 4":{"closed":[1.3698576693930362e-13,25.000000000000206,39.22156850067899,49.22156850067896,58.443137001357755,63.44313700135775,68.44313700135773,73.44313700135771,78.4431370013577,83.44313700135768,88.44313700135767,93.44313700135766,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944,96.1078425033944]},"All constraints in bands of 8":{"closed":[1.3698576693930362e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13,2.7397153387860724e-13]},"Flow constraints merged whole":{"closed":[1.3698576693930362e-13,20.00000000000008,29.221568500679016,34.221568500679005,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781,38.44313700135781]},"Value cells, eps half the gap":{"closed":[1.3698576693930362e-13,1.3698576693930362e-13,1.3698576693930362e-13,1.3698576693930362e-13,1.3698576693930362e-13,1.3698576693930362e-13,98.44313700135766,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999,99.99999999999999],"theta":[0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0]}}},"regions":[{"name":"Alabama and Georgia","style":"blue","points":[[0,0,false],[0.01,49.40330039391482,false],[0.1,58.403300393914854,false],[0.25,73.40330039391466,false],[0.5,98.40330039391485,false],[0.5159669844433665,100.0,true],[1.0,100.0,true]]},{"name":"Georgia and NE Florida","style":"blue","points":[[0,0,false],[0.01,94.47804757757557,false],[0.03760973084717988,100.0,true],[1.0,100.0,true]]},{"name":"Southeast","style":"rust","points":[[0,0,false],[0.01,43.95506911546412,false],[0.1,70.82501650783463,false],[0.25,92.59727055075125,false],[0.5,100.0,false],[0.75,100.0,false],[1.0,100.0,false]]},{"name":"Northeast","style":"ink","points":[[0,0,false],[0.1,84,false],[0.25,99,false],[0.5,100,false],[0.75,100,false],[1.0,100,false]]},{"name":"Central North","style":"teal","large":true,"points":[[0,0,false],[0.1,76.1,false],[0.5,100.0,false],[1.01,100.0,false]]},{"name":"East","style":"purple","large":true,"points":[[0,0,false],[0.1,70.0,false],[0.5,100.0,false],[1.01,100.0,false]]},{"name":"East and Central","style":"ink2","large":true,"points":[[0,0,false],[0.1,6.6,false],[0.5,76.1,false],[1.01,76.1,false]]}]};
+const NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(svg, tag, at, txt) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; }
+const COL = {"--blue":"#1f4e9c","--teal":"#01665e","--purple":"#6a51a3","--ink":"#1a1a1a","--rust":"#c0571b","--grey":"#7f7f7f"};
+const STY = {"No merging":["--blue","",3,"none"], "Flow constraints exact, volume in bands of 32":["--teal","",1.6,"square"],
+  "Value cells, eps half the gap":["--teal","6 3",1.6,"cross"], "All constraints in bands of 4":["--purple","",1.6,"tri"],
+  "Flow constraints merged whole":["--purple","6 3",1.6,"circle"], "All constraints in bands of 8":["--ink","2 3",1.6,"diamond"]};
+function mark(svg, x, y, kind, col, open) {
+  const f = open ? "var(--panel)" : col;
+  if (kind === "square") el(svg, "rect", {x:x-3.5, y:y-3.5, width:7, height:7, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "tri") el(svg, "path", {d:`M${x},${y-4.5}L${x+4.5},${y+3.5}L${x-4.5},${y+3.5}Z`, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "diamond") el(svg, "path", {d:`M${x},${y-4.5}L${x+4.5},${y}L${x},${y+4.5}L${x-4.5},${y}Z`, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "cross") el(svg, "path", {d:`M${x-3.5},${y-3.5}L${x+3.5},${y+3.5}M${x-3.5},${y+3.5}L${x+3.5},${y-3.5}`, stroke:col, "stroke-width":1.6});
+  else if (kind !== "none") el(svg, "circle", {cx:x, cy:y, r:3.8, fill:f, stroke:col, "stroke-width":1.3});
+}
+function axes(svg, X0, X1, Y0, Y1, xmax, xlab) {
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  const sx = t => X0 + (X1 - X0) * t / xmax, sy = v => Y0 - (Y0 - Y1) * v / 100;
+  for (let t = 0; t <= xmax + 1e-9; t += 0.5) el(svg, "text", {x:sx(t), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, t);
+  for (const v of [0, 50, 100]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v + "%");
+  el(svg, "text", {x:X1, y:Y0 + 28, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, xlab);
+  return [sx, sy];
+}
+function drawLine() {
+  const svg = $("line"); svg.innerHTML = "";
+  const X = {a:40, b:150, c:260, d:370}, Y = 150;
+  const flows = [["a","b",22],["a","c",52],["a","d",92],["b","c",22],["b","d",52],["c","d",22]];
+  const lab = {"a-b":[95,128],"a-c":[95,104],"a-d":[205,62],"b-c":[205,128],"b-d":[300,104],"c-d":[315,128]};
+  flows.forEach(([o, d, h]) => { const x1 = X[o], x2 = X[d], hl = d === "c" && (o === "a" || o === "b");
+    el(svg, "path", {d:`M${x1},${Y - 14}C${x1},${Y - 14 - h * 1.33} ${x2},${Y - 14 - h * 1.33} ${x2},${Y - 14}`, fill:"none",
+      stroke: hl ? css("--ink") : css("--mute"), "stroke-width": hl ? 2.2 : 1, opacity: hl ? 1 : 0.55});
+    const [lx, ly] = lab[o + "-" + d];
+    el(svg, "text", {x:lx, y:ly, "font-size":13, "text-anchor":"middle", fill: hl ? css("--ink") : css("--mute"), "font-weight": hl ? 600 : 400}, o + "→" + d); });
+  el(svg, "line", {x1:26, y1:Y, x2:384, y2:Y, stroke:css("--ink"), "stroke-width":1.5});
+  for (const k in X) { el(svg, "rect", {x:X[k] - 15, y:Y - 15, width:30, height:30, rx:4, fill: k === "b" ? "#dce6f2" : "#ffffff", stroke:css("--ink")});
+    el(svg, "text", {x:X[k], y:Y + 5, "font-size":15, "text-anchor":"middle", fill:"#1a1a1a"}, k); }
+  el(svg, "text", {x:20, y:Y + 42, "font-size":13, fill:css("--ink"), "font-weight":600}, "Pair costs at yard b (K, units of ρ):");
+  [["yard b forms b→c, flow a→c rides it", "−29ρ", "--blue"], ["yard b forms b→c, flow b→c rides it", "−43ρ", "--blue"],
+   ["flows a→c and b→c share a row", "+12ρ", "--rust"]].forEach(([s, v, c], i) => {
+    el(svg, "text", {x:20, y:Y + 64 + 20 * i, "font-size":13, fill:css("--ink")}, s);
+    el(svg, "text", {x:384, y:Y + 64 + 20 * i, "font-size":13, "text-anchor":"end", fill:COL[c], "font-weight":600}, v); });
+}
+function drawEnv(th) {
+  const svg = $("env"); svg.innerHTML = "";
+  const [sx, sy] = axes(svg, 44, 405, 238, 16, 2, "penalty ρ / ρ*");
+  const E = DATA.env;
+  el(svg, "line", {x1:sx(0), y1:sy(100), x2:sx(2), y2:sy(100), stroke:COL["--rust"], "stroke-dasharray":"6 3", "stroke-width":1.2});
+  const rd = [];
+  for (const name in STY) { const r = E.rules[name]; if (!r) continue; const ths = r.theta || E.theta; const [c, dash, w, mk] = STY[name];
+    el(svg, "polyline", {points:ths.map((t, i) => sx(t) + "," + sy(r.closed[i])).join(" "), fill:"none", stroke:COL[c], "stroke-width":w, "stroke-dasharray":dash});
+    ths.forEach((t, i) => { if (i % 4 === 0) mark(svg, sx(t), sy(r.closed[i]), mk, COL[c], false); });
+    let best = 0; ths.forEach((t, i) => { if (t <= th + 1e-9) best = i; });
+    rd.push(`<span style="color:${COL[c]}">${name.replace("Value cells, eps half the gap", "value cells, ε half the gap")}: ${ths[best] <= th + 1e-9 ? Math.round(r.closed[best]) + "%" : "–"}</span>`); }
+  el(svg, "line", {x1:sx(Math.min(th, 2)), y1:238, x2:sx(Math.min(th, 2)), y2:16, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  $("envread").innerHTML = `At ρ/ρ* = ${th}: ` + rd.join("");
+}
+function drawReg(th) {
+  const svg = $("reg"); svg.innerHTML = "";
+  const [sx, sy] = axes(svg, 44, 405, 238, 16, 1.5, "penalty ρ / ρ*");
+  const S = DATA.regions;
+  const STYR = {"Alabama and Georgia":["--blue","","square"], "Georgia and NE Florida":["--blue","5 2","diamond"],
+    "Southeast":["--rust","5 2","tri"], "Northeast":["--ink","","circle"], "Central North":["--teal","","square"],
+    "East":["--purple","","tri"], "East and Central":["--ink","2 3","diamond"]};
+  const rd = [];
+  S.forEach(s => { const [cv, dash, mk] = STYR[s.name] || ["--grey", "", "circle"], c = COL[cv], pts = s.points.filter(p => p[0] <= 1.5);
+    el(svg, "polyline", {points:pts.map(p => sx(p[0]) + "," + sy(p[1])).join(" "), fill:"none", stroke:c, "stroke-width":1.5, "stroke-dasharray":dash});
+    pts.slice(1).forEach(p => mark(svg, sx(p[0]), sy(p[1]), mk, c, p[2]));
+    const m = pts.filter(p => p[0] <= th + 1e-9 && !p[2]).pop();
+    rd.push(`<span style="color:${c}">${s.name}: ${m ? Math.round(m[1]) + "% at " + m[0] : "–"}</span>`); });
+  el(svg, "line", {x1:sx(Math.min(th, 1.5)), y1:238, x2:sx(Math.min(th, 1.5)), y2:16, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  $("regread").innerHTML = `Last run at or below ${th}: ` + rd.join("");
+}
+function draw() { const th = +$("th").value; $("thv").textContent = th; drawLine(); drawEnv(th); drawReg(th);
+  $("thnote").innerHTML = th < 0.5 ? "Below half the threshold, value cells stay at the LP bound." : th >= 1 ? "From the threshold the exact bound is z<sub>IP</sub>; merged bounds may stay below." : ""; }
+$("th").addEventListener("input", draw);
+draw();
+}
+</script>
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+{
+document.querySelectorAll(".chapter table").forEach(t => { const w = document.createElement("div"); w.className = "tbl"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+if (window.renderMathInElement) renderMathInElement(document.querySelector(".chapter"), {delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false});
+}
+</script>
+</body>
+</html>

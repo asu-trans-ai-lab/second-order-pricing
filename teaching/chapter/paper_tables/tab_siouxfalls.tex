@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\caption{Vehicle routing with pickup on the Sioux Falls network: 30 instances with 6 to 15 vehicles and 8 to 22 requests, all plans of each vehicle listed. Totals over the 17 instances whose LP bound, rounded up, is below the optimum. Lower part: the augmented bound on the 10 instances with 6 vehicles, the joint minimization on the cumulative service state with the multipliers updated between minimizations.}
+\label{tab:siouxfalls}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Branching rule & Nodes & LP solves & Proven\\
+\midrule
+Most fractional vehicle--request pair & 722 & 722 & 17 of 17\\
+Request layers, most fractional & 1,768 & 1,768 & 17 of 17\\
+Strong branching on vehicle--request pairs & 62 & 2,224 & 17 of 17\\
+Request layers, chosen by child bounds & 49 & 4,184 & 17 of 17\\
+\midrule
+\multicolumn{4}{@{}l}{Augmented bound, 10 instances: optimum proven on 10 (LP bound alone: 4);}\\
+\multicolumn{4}{@{}l}{7 joint minimizations each; 604,583 to 2,252,884 states in the last stage; at most 16~s}\\
+\bottomrule
+\end{tabular}
+\end{table}

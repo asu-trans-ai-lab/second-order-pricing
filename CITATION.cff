@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this package or its results, please cite the paper."
+title: "Branch and Second-Order Pricing for Closing the Gap in Transportation Networks"
+version: "8.10"
+date-released: 2026-12-10
+authors:
+  - name: "The authors"
+type: software
+keywords:
+  - branch-and-price
+  - augmented Lagrangian
+  - railroad blocking
+  - service network design
+  - dynamic programming
