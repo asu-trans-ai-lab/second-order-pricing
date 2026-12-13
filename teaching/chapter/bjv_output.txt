@@ -1,0 +1,104 @@
+
+======== 1. Nine paths, sixteen yard columns
+flow 1 (2 cars) O-A       blocks OA        cost 2
+flow 2 (1 cars) O-A-B     blocks OA AB     cost 2
+flow 2 (1 cars) O-B       blocks OB        cost 1
+flow 3 (3 cars) O-A-B-C   blocks OA AB BC  cost 9
+flow 3 (3 cars) O-B-C     blocks OB BC     cost 6
+flow 3 (3 cars) O-C       blocks OC        cost 3
+flow 4 (4 cars) O-A-B-D   blocks OA AB BD  cost 12
+flow 4 (4 cars) O-B-D     blocks OB BD     cost 8
+flow 4 (4 cars) O-D       blocks OD        cost 4
+paths: 9  yard columns: {'O': 11, 'A': 2, 'B': 3} = 16
+
+======== 2. The best plan
+O builds OA+OD: best 17  paths 1:OA, 2:OAB, 3:OABC, 4:OD  A ['AB'] B ['BC']
+O builds OA+OC: best 19  paths 1:OA, 2:OAB, 3:OC, 4:OABD  A ['AB'] B ['BD']
+O builds OA+OB: no plan; flows 3 and 4 both need a block out of B, which builds one
+O without OA: flow 1 has no path; z_IP = 17
+
+======== 3. Rows summed: the LP plan and its bound
+block OA: built 1/4, flows using it 1, row: 1 - 4*1/4 = 0
+block OB: built 1/4, flows using it 1, row: 1 - 4*1/4 = 0
+block OC: built 1/2, flows using it 1, row: 1 - 4*1/2 = -1
+block OD: built 1/2, flows using it 1, row: 1 - 4*1/2 = -1
+blocks built at O: 3/2 of the 2 allowed
+cost of the LP plan: 10 (every flow on its direct block; yards cost nothing)
+Lagrangian at mu = 0: 10  so z_LP = 10 exactly (a plan of 10 and a bound of 10)
+
+======== 3b. A price on the summed rows
+mu = 1/2 on every summed row: L = 4
+mu = 1 on every summed row: L = -2
+mu = 2 on every summed row: L = -14
+
+======== 4. Rows per flow: prices that make every path tie
+flow 1 O-A       cost  2 + price 6 = 8
+flow 2 O-A-B     cost  2 + price 0 = 2
+flow 2 O-B       cost  1 + price 1 = 2
+flow 3 O-A-B-C   cost  9 + price 0 = 9
+flow 3 O-B-C     cost  6 + price 3 = 9
+flow 3 O-C       cost  3 + price 6 = 9
+flow 4 O-A-B-D   cost 12 + price 0 = 12
+flow 4 O-B-D     cost  8 + price 2 = 10
+flow 4 O-D       cost  4 + price 6 = 10
+credit to the yard per block built: {'OA': 6, 'OB': 6, 'OC': 6, 'OD': 6}
+flows: [8, 2, 9, 10] yards: {'O': -12, 'A': 0, 'B': 0}  L(mu) = 17
+summed row OD: 1 - 4*(1/2) = -1   per-flow row (4, OD): 1 - 1/2 = 1/2
+
+======== 5. The square on the summed rows, at mu = 0
+sum r^2 = 0: least cost 17  e.g. O ['OA', 'OD'] A ['AB'] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {}
+sum r^2 = 1: least cost 11  e.g. O ['OA', 'OC'] A ['AB'] B [] paths ['OA', 'OAB', 'OC', 'OD'] residuals {'OD': 1}
+sum r^2 = 2: least cost 10  e.g. O ['OA', 'OB'] A [] B [] paths ['OA', 'OB', 'OC', 'OD'] residuals {'OC': 1, 'OD': 1}
+sum r^2 = 3: least cost 10  e.g. O ['OA'] A [] B [] paths ['OA', 'OB', 'OC', 'OD'] residuals {'OB': 1, 'OC': 1, 'OD': 1}
+sum r^2 = 4: least cost 10  e.g. O [] A [] B [] paths ['OA', 'OB', 'OC', 'OD'] residuals {'OA': 1, 'OB': 1, 'OC': 1, 'OD': 1}
+sum r^2 = 5: least cost 11  e.g. O ['OC'] A ['AB'] B [] paths ['OA', 'OAB', 'OC', 'OD'] residuals {'OA': 2, 'OD': 1}
+sum r^2 = 6: least cost 11  e.g. O [] A ['AB'] B [] paths ['OA', 'OAB', 'OC', 'OD'] residuals {'OA': 2, 'OC': 1, 'OD': 1}
+sum r^2 = 7: least cost 11  e.g. O [] A [] B [] paths ['OA', 'OAB', 'OC', 'OD'] residuals {'OA': 2, 'OC': 1, 'OD': 1, 'AB': 1}
+sum r^2 = 8: least cost 14  e.g. O [] A [] B [] paths ['OA', 'OAB', 'OBC', 'OD'] residuals {'OA': 2, 'OB': 1, 'OD': 1, 'AB': 1, 'BC': 1}
+sum r^2 = 9: least cost 17  e.g. O ['OD'] A ['AB'] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {'OA': 3}
+sum r^2 = 10: least cost 17  e.g. O [] A ['AB'] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {'OA': 3, 'OD': 1}
+sum r^2 = 11: least cost 17  e.g. O [] A [] B ['BC'] paths ['OA', 'OB', 'OBC', 'OBD'] residuals {'OA': 1, 'OB': 3, 'BD': 1}
+sum r^2 = 12: least cost 17  e.g. O [] A [] B [] paths ['OA', 'OB', 'OBC', 'OBD'] residuals {'OA': 1, 'OB': 3, 'BC': 1, 'BD': 1}
+sum r^2 = 13: least cost 17  e.g. O ['OD'] A [] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {'OA': 3, 'AB': 2}
+sum r^2 = 14: least cost 17  e.g. O [] A [] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {'OA': 3, 'OD': 1, 'AB': 2}
+sum r^2 = 15: least cost 17  e.g. O [] A [] B [] paths ['OA', 'OAB', 'OABC', 'OD'] residuals {'OA': 3, 'OD': 1, 'AB': 2, 'BC': 1}
+sum r^2 = 16: least cost 21  e.g. O [] A [] B [] paths ['OA', 'OAB', 'OABC', 'OBD'] residuals {'OA': 3, 'OB': 1, 'AB': 2, 'BC': 1, 'BD': 1}
+sum r^2 = 17: least cost 25  e.g. O [] A ['AB'] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OABD'] residuals {'OA': 4, 'BD': 1}
+sum r^2 = 18: least cost 25  e.g. O [] A ['AB'] B [] paths ['OA', 'OAB', 'OABC', 'OABD'] residuals {'OA': 4, 'BC': 1, 'BD': 1}
+sum r^2 = 26: least cost 25  e.g. O [] A [] B ['BC'] paths ['OA', 'OAB', 'OABC', 'OABD'] residuals {'OA': 4, 'AB': 3, 'BD': 1}
+sum r^2 = 27: least cost 25  e.g. O [] A [] B [] paths ['OA', 'OAB', 'OABC', 'OABD'] residuals {'OA': 4, 'AB': 3, 'BC': 1, 'BD': 1}
+rho = 0: z_AU = 10  minimizer has sum r^2 = 2
+rho = 1: z_AU = 12  minimizer has sum r^2 = 1
+rho = 2: z_AU = 13  minimizer has sum r^2 = 1
+rho = 3: z_AU = 14  minimizer has sum r^2 = 1
+rho = 4: z_AU = 15  minimizer has sum r^2 = 1
+rho = 5: z_AU = 16  minimizer has sum r^2 = 1
+rho = 6: z_AU = 17  minimizer has sum r^2 = 0
+rho = 7: z_AU = 17  minimizer has sum r^2 = 0
+rho = 8: z_AU = 17  minimizer has sum r^2 = 0
+threshold rho* = (17 - 10)/1^2 = 7   least rho with a certificate: 6
+
+======== 6. The dynamic program, subunit by subunit (rho = 7, rows summed)
+after O  (11 columns): 11 states
+after A  (2 columns): 22 states
+after B  (3 columns): 66 states
+after 1  (1 columns): 66 states
+after 2  (2 columns): 132 states
+after 3  (3 columns): 330 states
+after 4  (3 columns): 792 states
+least value: 17  residual-free: True
+
+======== 6b. The same program, states merged to what the square can see
+after O : 11 states
+after A : 22 states
+after B : 66 states
+after 1 : 66 states
+after 2 : 129 states
+after 3 : 315 states
+after 4 : 738 states
+
+======== 7. Change one condition: yard O builds three blocks
+z_IP with three blocks at O: 11  z_LP (rows summed) stays 10, rho* = 1
+with one block at O: no feasible plan
+
+wrote bjv_numbers.json

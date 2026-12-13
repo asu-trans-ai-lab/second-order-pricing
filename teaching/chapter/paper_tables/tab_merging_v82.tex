@@ -1,0 +1,42 @@
+\begin{table}[htbp]
+\caption{What stays exact. (a) Example 5 at normal demand, $\rho=1.01\rstar$ ($\zLR(\mu)=513{,}508.2$, $\zIP=556{,}000$). Upper part: merging rules; a value cell joins uses of a constraint on which $\omega_i$ varies by at most $\varepsilon$ for every use that the later stages can add. Lower part: the penalty applied only to the constraints inside each group of subunits, with the number of the 23 constraints inside, the constraints shared between groups priced at $\mu$; random groups are means over 30 draws, and groups of 1 to 4 close none of the gap. (b) Algorithm~\ref{alg:merge} on four GAP instances with a root gap; on the other five it did not finish within 10 minutes. Cells are counted over all stages of a round.}
+\label{tab:merging}
+\centering\small\setlength{\tabcolsep}{3pt}
+\textit{(a) Example 5}\par\smallskip
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Rule & Cells or states & Bound & Gap closed (\%) & Back-tracked choice\\
+\midrule
+No merging & 38,078 & 556,000 & 100 & optimal, certificate\\
+Value cells, $\varepsilon$ up to half the gap & 37,886 & 556,000 & 100 & optimal, certificate\\
+Flow constraints exact, volume in bands of 32 & 34,334 & 556,000 & 100 & optimal, certificate\\
+All constraints in bands of 4 & 18,761 & 554,346.2 & 96.1 & feasible, 556,000\\
+All constraints in bands of 8 & 9,456 & 513,508.2 & 0 & feasible, 556,000\\
+Flow constraints merged whole & 37,886 & 529,843.4 & 38.4 & infeasible\\
+\addlinespace
+Grouped by yard, shared totals exact & 354 + 1,815 & 556,000 & 100 & optimal, certificate\\
+\addlinespace
+Each subunit alone & 9 & 513,508.2 & 0.0 & --\\
+By yard; 14 inside & 299 & 513,508.2 & 0.0 & --\\
+\{a, ab, ac\} and the six that move together; 13 inside & 666 & 513,508.2 & 0.0 & --\\
+Random groups of 5 & 267 & 513,508.2 & 0.0 & --\\
+Random groups of 6 & 1,106 & 514,869.5 & 3.2 & --\\
+Random groups of 7 & 2,823 & 516,230.8 & 6.4 & --\\
+Random groups of 8 & 11,283 & 523,312.7 & 23.1 & --\\
+Random groups of 9 & 34,589 & 556,000.0 & 100.0 & --\\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\textit{(b) Algorithm~\ref{alg:merge}}\par\smallskip
+\begin{tabular}{@{}lrrrlrrr@{}}
+\toprule
+Instance & \makecell[r]{Subunits $\times$\\ constraints} & $\zLR(\mu)$ & \makecell[r]{Beam\\ incumbent} & Proven optimum & Rounds & \makecell[r]{Constraints tracked\\ at the end} & \makecell[r]{Most cells\\ in a round}\\
+\midrule
+GAP c515-1 & $5\times15$ & 260 & 261 & 261, certificate & 6 & 12 of 15 & 102\\
+GAP c520-2 & $5\times20$ & 267.75 & 269 & 269, certificate & 4 & 18 of 20 & 254\\
+GAP c520-4 & $5\times20$ & 267.25 & 270 & 269, certificate & 5 & 18 of 20 & 251\\
+GAP c525-1 & $5\times25$ & 437.67 & 440 & 438, certificate & 7 & 21 of 25 & 7,725\\
+\bottomrule
+\end{tabular}
+\end{table}

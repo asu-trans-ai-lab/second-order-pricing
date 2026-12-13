@@ -1,0 +1,12 @@
+[20:25:17] === R02 A regression: region SE, types Merchandise, demand 0.5x
+[20:25:17]     Paper, Section 6.2: Southeast 0.5x.
+[20:25:17] build: 72 commodities, 34,438 cars, 16 hubs, 126 blocks, 380 sequences, 681 coupling rows, 2,500 nonzeros (0.1 s; memory estimate 0.00 GB)
+[20:25:17] lp: z = 21,462,309.2 (Optimal, 0.0 s)
+[20:25:17] lagrangian: L(mu) = 21,462,309.2 (L - z = 0.000; 0.0 s)
+[20:25:20] mip: v = 22551750.6029; dual bound 22551750.6029; status Optimal; 3 nodes; 2.8 s
+[20:25:21] ladder   1.0%: q = 21,741,485.4 (exact), closes 25.6% of the gap, certificate False, 2,079 cuts, 1 round(s), 0.6 s [full]
+[20:25:22] ladder  10.0%: q = 22,150,436.2 (exact), closes 63.2% of the gap, certificate False, 1,311 cuts, 1 round(s), 1.8 s [full]
+[20:25:25] ladder  25.0%: q = 22,477,268.6 (exact), closes 93.2% of the gap, certificate False, 1,055 cuts, 1 round(s), 2.2 s [full]
+[20:25:26] ladder  50.0%: q = 22,551,750.6 (exact), closes 100.0% of the gap, certificate True, 1,055 cuts, 1 round(s), 1.7 s [full]
+[20:25:26] plan: 38 blocks, 65 of 72 commodities served (33 through a hub), 1,532 cars unserved, cost 22,551,750.6
+[20:25:26] regression check: PASS (z ok; v ok; 1%: 25.6 vs 25.6 ok; 10%: 63.2 vs 63.2 ok; 25%: 93.2 vs 93.2 ok; 50%: 100.0 vs 100.0 ok)

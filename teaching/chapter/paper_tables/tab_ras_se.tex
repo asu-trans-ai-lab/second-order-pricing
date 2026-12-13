@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\caption{The Southeast region of the RAS 2026 data, merchandise traffic, at 0.5, 1.0 and 2.0 times the demand: 126 candidate blocks, 380 block sequences, 681 linking constraints. The joint minimization is a 0-1 program with the square written exactly by chords, solved by HiGHS.}
+\label{tab:rasse}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Demand & 0.5$\times$ & 1.0$\times$ & 2.0$\times$\\
+\midrule
+Car flows / cars & 72 / 34,438 & 72 / 68,875 & 72 / 137,750\\
+$\zLP$ & 21,462,309 & 36,487,013 & 68,108,242\\
+$\zIP$ (HiGHS, seconds) & 22,551,751 (3.15) & 37,050,548 (0.25) & 68,388,043 (0.04)\\
+$\gapLP$ (\%) & 4.83 & 1.52 & 0.41\\
+HiGHS root with cuts, gap left (\%) & 0.95 & -0.00 & 0.00\\
+Closed at 1, 10, 25, 50\% of $\rstar$ (\%) & 26 / 63 / 93 / 100 & 44 / 71 / 93 / 100 & 100 / 100 / 100 / 100\\
+One joint minimization at $\rstar$ & closed, 3.1~s & closed, 1.4~s & closed, 0.3~s\\
+Most fractional branching, 150~s & 4,996, not finished & 7,413, not finished & 359, 6.0~s\\
+Layers by child bounds, 150~s & 195, not finished & 1,024, not finished & 14, 1.5~s\\
+Blocks built / flows served / via a hub & 38 / 65 / 33 & 59 / 70 / 20 & 68 / 72 / 12\\
+\bottomrule
+\end{tabular}
+\end{table}

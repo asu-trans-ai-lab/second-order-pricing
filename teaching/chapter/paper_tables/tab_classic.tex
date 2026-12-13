@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\caption{Seven classic small instances at the root node, at the LP prices: the gap, the threshold $\rstar$, the smallest closing penalty $\rmin$ as a percentage of $\rstar$, the gap closed at 10\% and 50\% of $\rstar$, and, of 40 random starts, the number at which moving one subunit at a time stops above the joint minimum, at $\rho=\rstar$ and at $\rho=16$.}
+\label{tab:classic}
+\centering\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+& & & & & & & & \multicolumn{2}{c}{Closed (\%)} & \multicolumn{2}{c}{Single moves stall}\\
+\cmidrule(lr){9-10}\cmidrule(l){11-12}
+Instance & \makecell[r]{Sub-\\units} & \makecell[r]{Col-\\umns} & $\zLP$ & $\zIP$ & \makecell[r]{$\gapLP$\\ (\%)} & $\rstar$ & \makecell[r]{$\rmin/\rstar$\\ (\%)} & 10\% & 50\% & $\rho=\rstar$ & $\rho=16$\\
+\midrule
+Two vehicles, two passengers & 2 & 10 & 20 & 20 & 0 & -- & -- & -- & -- & -- & 17\\
+VRPTW, four customers & 4 & 72 & 65.5 & 74 & 11.5 & 8.5 & 100 & 10 & 50 & 6 & 39\\
+Pickup and delivery, AMO network & 2 & 48 & 33 & 37 & 10.8 & 4 & 100 & 10 & 50 & 0 & 19\\
+Periodic timetabling, node-based & 3 & 30 & 1 & 2 & 50.0 & 1 & 100 & 10 & 50 & 0 & 32\\
+Periodic timetabling, path-based & 3 & 30 & 2 & 2 & 0 & -- & -- & -- & -- & -- & 35\\
+Locomotive assignment & 3 & 36 & 51 & 51 & 0 & -- & -- & -- & -- & -- & 2\\
+Service network design, 3 shipments & 3 & 9 & 11.5 & 13 & 11.5 & 1.5 & 100 & 10 & 50 & 0 & 20\\
+\bottomrule
+\end{tabular}
+\end{table}

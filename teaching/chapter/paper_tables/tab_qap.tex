@@ -1,0 +1,14 @@
+\begin{table}[htbp]
+\caption{Gilmore--Lawler branch-and-bound on the Had instances of QAPLIB, no penalty: nodes and seconds with facilities taken in a fixed order (largest total flow first) and with the facility whose least child bound is largest; time limit 900~s.}
+\label{tab:qap}
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Instance & $n$ & Root bound & Best known & Fixed order & Child bounds\\
+\midrule
+Had12 & 12 & 1,536 & 1,652 & 18,827 (0.5~s) & 1,967 (0.5~s)\\
+Had16 & 16 & 3,358 & 3,720 & 10,722,877 (575~s) & 405,735 (194~s)\\
+Had18 & 18 & 4,776 & 5,358 & 15,012,864 (900~s), not proven & 1,971,456 (900~s), not proven\\
+\bottomrule
+\end{tabular}
+\end{table}

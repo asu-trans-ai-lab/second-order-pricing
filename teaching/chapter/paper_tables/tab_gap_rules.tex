@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\caption{The 25 OR-Library instances gap1 to gap5, minimizing the listed costs, 9 of them with a root gap: five branching rules, totals over all instances. Every run reaches the published optimum. Python, one core; the seconds compare rules, not codes.}
+\label{tab:gaprules}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rule & Nodes & Pricing problems & Joint minimizations & Seconds\\
+\midrule
+Most fractional assignment (Savelsbergh 1997) & 88 & 1,256 & 0 & 4.5\\
+Strong branching on assignments & 62 & 3,860 & 0 & 24.2\\
+Machine layers, chosen by child bounds & 58 & 2,677 & 0 & 12.3\\
+Most fractional, augmented bound at each node & 41 & 954 & 36 & 22.2\\
+Machine layers and augmented bound & 34 & 1,514 & 32 & 22.3\\
+\bottomrule
+\end{tabular}
+\end{table}

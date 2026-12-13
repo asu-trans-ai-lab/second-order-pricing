@@ -1,0 +1,54 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.2in,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage[math-style=TeX,bold-style=TeX]{unicode-math}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmathfont{STIXTwoMath-Regular.ttf}[Path=fonts/]
+\usepackage{microtype}
+\usepackage{graphicx}
+\setkeys{Gin}{keepaspectratio}
+\usepackage{xcolor}
+\definecolor{bookblue}{HTML}{1f4e9c}
+\usepackage{longtable,booktabs,array,calc}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\small\setlength{\tabcolsep}{4pt}}
+\usepackage[labelfont=bf,labelsep=colon,font=small,justification=justified,singlelinecheck=true]{caption}
+\captionsetup[figure]{name=Fig.}
+\usepackage{float}
+\floatplacement{figure}{htbp}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Second-Order Pricing}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\LTpre}{8pt}\setlength{\LTpost}{8pt}
+\newcommand{\runhead}[2]{\par\medskip\noindent{\itshape #1}\enspace{\bfseries #2}\par\nopagebreak\smallskip}
+\newcommand{\exhead}[2]{\par\medskip\noindent{\bfseries\color{bookblue}#1\enspace#2}\par\nopagebreak\smallskip}
+\begin{document}
+\thispagestyle{empty}
+\begin{flushright}
+{\fontsize{30}{34}\selectfont\bfseries $title$}\par\medskip
+{\large\itshape $subtitle$}\par\medskip
+{\small $date$}
+\end{flushright}
+\vspace{10pt}
+\noindent\rule{\linewidth}{0.4pt}
+\par\smallskip\noindent\textbf{Abstract}\enspace $abstract$
+\par\smallskip\noindent\rule{\linewidth}{0.4pt}
+\vspace{6pt}
+{\small\setcounter{tocdepth}{1}\renewcommand{\contentsname}{Chapter Outline}\tableofcontents}
+$body$
+\end{document}

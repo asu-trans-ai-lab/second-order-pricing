@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\caption{Example 5 at normal demand, $\rho=1.01\rstar$: the penalty applied only to the constraints inside each group, the constraints shared between groups priced at $\mu$; random groups are means over 30 draws.}
+\label{tab:groupbounds}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Groups & Bound & Gap closed (\%) & States\\
+\midrule
+Each subunit alone & 513,508.2 & 0.0 & 9\\
+By yard: \{a, ab, ac, ad\} \{b, bc, bd\} \{c, cd\} & 513,508.2 & 0.0 & 299\\
+\{a, ab, ac\} + the six that move together & 513,508.2 & 0.0 & 666\\
+All nine together (the joint minimum) & 556,000.0 & 100.0 & 38,078\\
+Random groups of 1 & 513,508.2 & 0.0 & 9\\
+Random groups of 2 & 513,508.2 & 0.0 & 18\\
+Random groups of 3 & 513,508.2 & 0.0 & 48\\
+Random groups of 4 & 513,508.2 & 0.0 & 114\\
+Random groups of 5 & 513,508.2 & 0.0 & 267\\
+Random groups of 6 & 514,869.5 & 3.2 & 1,106\\
+Random groups of 7 & 516,230.8 & 6.4 & 2,823\\
+Random groups of 8 & 523,312.7 & 23.1 & 11,283\\
+Random groups of 9 & 556,000.0 & 100.0 & 34,589\\
+\bottomrule
+\end{tabular}
+\end{table}

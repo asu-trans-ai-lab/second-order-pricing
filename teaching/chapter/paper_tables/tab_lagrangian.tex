@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\caption{How far the bound at the root stays from the optimum: gap left, in \% of $\zIP$, by five methods. The LP of the compact formulation, where it applies; the Lagrangian bound at optimal multipliers, which is $\zLP$, and after 300 subgradient steps; the root of HiGHS after presolve and cuts, on the same column form; and the augmented bound at $\rstar$, each with a certificate. HiGHS solves Example 4 with the linking constraints together and Example 5 at normal demand in presolve. It holds at most 1 cut in the root LP on Example 3, 0 on Example 5 at double demand, 16 on Example 6, and 62, 18 and 3 on the Southeast region at 0.5, 1.0 and 2.0$\times$, whose column form has 765 rows and 506 columns. HiGHS runs with one thread and random seed 0.}
+\label{tab:lagrangian}
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{5}{c}{Gap left (\% of $\zIP$)} & \\
+\cmidrule(lr){2-6}
+Instance & \makecell[r]{LP, compact\\ form} & \makecell[r]{Lagrangian,\\ optimal: $\zLP$} & \makecell[r]{Lagrangian,\\ subgradient} & \makecell[r]{HiGHS root\\ with cuts} & $\zAU(\rstar,\mu)$ & $\zIP$\\
+\midrule
+Example 3 (GAP $2\times7$) & 3.4 & 1.6 & 1.6 & 0 & 0 & 91.00\\
+Example 4, linking together & -- & 41.2 & 41.2 & 0 & 0 & 17.00\\
+Example 4, linking one by one & -- & 0 & 0 & -- & 0 & 17.00\\
+Example 5, normal demand & -- & 7.6 & 24.9 & 0 & 0 & 556,000\\
+Example 5, double demand & -- & 17.3 & 20.8 & 0 & 0 & 1,194,000\\
+Example 6 & 35.0 & 35.0 & -- & 0 & 0 & 7.00\\
+RAS Southeast, 0.5$\times$ & -- & 4.8 & -- & 0.95 & 0 & 22,551,751\\
+RAS Southeast, 1.0$\times$ & -- & 1.5 & -- & 0 & 0 & 37,050,548\\
+RAS Southeast, 2.0$\times$ & -- & 0.41 & -- & 0 & 0 & 68,388,043\\
+\bottomrule
+\end{tabular}
+\end{table}

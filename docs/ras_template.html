@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A teaching chapter of the second-order pricing series for branch-and-price, written in the format of a textbook chapter with illustrations, notes, propositions, a summary and exercises. Serif text, tables and figures from the paper's runs.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* VOICE: a textbook's worked example made live; calm, exact, academic.
+   IDEA: the book's TCSPP network as a machine: columns -> priced and squared costs -> the bound, linked like a model explainer.
+   PICTURE: three linked panels (network, cost bars, bound curves) driven by two sliders and a six-step tour.
+   COLOUR and TYPE: white ground, ink text; bound colours of the paper: z_AU blue solid, z_IP rust dashed, z_LP grey dash-dot. Source Serif 4 for reading, Inter for controls.
+   LAYOUT: tool first under a modest title, then the chapter; panels stack below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f6f7f9,#1a2027);--ink:light-dark(#1a1a1a,#e8eaed);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#d9dde2,#2f3740);--blue:light-dark(#1f4e9c,#7aa5e8);--rust:light-dark(#c0571b,#ec8a52);--grey:light-dark(#7f7f7f,#9aa0a6);--fill:light-dark(#d9dce1,#3a424c);--fill2:light-dark(#a9afb8,#58616c);--sq:light-dark(#9db7e3,#3e5f94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+.ui,button,input,label,.chip,.readout,svg text{font-family:Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>.series{max-width:780px;margin:0 auto;padding:18px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:6px 18px;font:14px Inter,system-ui,sans-serif}</style>
+<style>
+.tool{max-width:1360px;margin:0 auto;padding:16px max(4vw,16px) 18px}
+.tool h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px;font-weight:600}
+.tool .lede{margin:0 0 12px;color:var(--mute);font:15px Inter,system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font:15px Inter,system-ui,sans-serif}
+.bar label{display:flex;gap:10px;align-items:center;flex:1 1 360px}
+.bar input[type=range]{flex:1;height:44px;accent-color:var(--blue)}
+.bar b{font-variant-numeric:tabular-nums;min-width:3.5em}
+.panels{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:14px;margin-top:12px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pn h2{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px}
+.pn svg{display:block;width:100%;height:auto}
+.pn .legend{font:12.5px/1.45 Inter,system-ui,sans-serif;color:var(--mute);margin-top:4px}
+.read{font:13px/1.5 Inter,system-ui,sans-serif;margin-top:6px}
+.read span{display:inline-block;margin-right:12px;white-space:nowrap}
+@media(max-width:1000px){.panels{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="tool" aria-label="The RAS 2026 data, explained">
+  <h1>The RAS 2026 blocking data, explained</h1>
+  <p class="lede">Yards form blocks, car flows ride them. Move the penalty, as a share of the threshold, and see which merged bounds keep up and how the regions close.</p>
+  <div class="bar"><label>penalty ρ / ρ* <input id="th" type="range" min="0" max="2" step="0.01" value="0.5"><b id="thv">0.5</b></label>
+    <span id="thnote" style="color:var(--mute);font-size:13px"></span></div>
+  <div class="panels">
+    <div class="pn"><h2>The four-yard line: who merges, who competes</h2><svg id="line" viewBox="0 0 400 260" role="img" aria-label="Four yards on a line, six car flows, and the pair costs at yard b"></svg>
+      <div class="legend">Four yards on a line and six car flows. Negative: the yard and the flow merge; positive: the two flows compete for one segment. At double demand the pair a→c, b→c overflows yard b or segment b–c.</div></div>
+    <div class="pn"><h2>What stays exact: merged bounds as the penalty grows</h2><svg id="env" viewBox="0 0 420 280" role="img" aria-label="Gap closed by each merging rule against the penalty"></svg>
+      <div class="read" id="envread"></div></div>
+    <div class="pn"><h2>The regions: gap closed at the root</h2><svg id="reg" viewBox="0 0 420 280" role="img" aria-label="Gap closed against the penalty for the RAS regions"></svg>
+      <div class="legend">Each curve is the augmented bound. Blue: the five-yard regions; rust: Southeast; black: Northeast; teal, purple and black dotted: larger regions (runs of December 10, not yet verified for the paper). Filled marks are runs; open marks are implied (the bound equals z<sub>IP</sub> from ρ<sub>min</sub> on).</div>
+      <div class="read" id="regread"></div></div>
+  </div>
+</section>
+
+<nav class="series"><a href="index.html">Chapter 1 and the explainer</a><a href="chapter2.html">Chapter 2</a><a href="chapter3.html">Chapter 3 and the RAS data</a><a href="{{PDF}}">This chapter (PDF)</a></nav>
+<style>
+.chapter{max-width:780px;margin:0 auto;padding:30px max(5vw,16px) 70px;border-top:1px solid var(--line)}
+.chapter h1{font-size:28px;line-height:1.15;margin:46px 0 12px;font-weight:600}
+.chapter h1 .header-section-number{color:var(--blue);margin-right:10px}
+.chapter .abstract{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:8px 0 20px}
+.chapter .abstract b{font-family:Inter,sans-serif;font-size:14px}
+.chapter nav#TOC ul{list-style:none;padding:0;columns:2;font-size:15px;font-family:Inter,sans-serif}
+.chapter nav#TOC a{text-decoration:none}
+.ihead{margin:26px 0 6px}.ihead em{color:var(--ink)}
+.illustration,.example{border-left:3px solid var(--line);padding-left:16px;margin:10px 0 18px}
+.note{font-size:16px}
+.prop{margin:16px 0}.prop p{font-style:italic}.prop strong{font-style:normal}
+.proof .qed{float:right}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:2px 0 6px;margin:18px 0;font-size:16px}
+.algohead{font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.exhead{color:var(--blue);margin:20px 0 4px;font-family:Inter,sans-serif;font-size:15px}
+.acrohead{font-family:Inter,sans-serif;font-weight:600;font-size:14px;margin:0}
+.chapter figure{margin:22px 0;text-align:center;counter-increment:fig}
+.chapter figure img{max-width:100%;height:auto;background:#fff;border-radius:4px}
+.chapter figcaption{font-size:14.5px;text-align:left;color:var(--mute);margin-top:6px}
+.chapter figcaption::before{content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+.chapter table{border-collapse:collapse;margin:14px 0;font-size:14.5px;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+.chapter .tbl{overflow-x:auto}
+.chapter th,.chapter td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chapter thead th{border-bottom:1.5px solid var(--ink)}
+.chapter caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:4px;counter-increment:tab;white-space:normal}
+.chapter caption::before{content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.chapter .math.display{display:block;overflow-x:auto;overflow-y:hidden}
+.chapter code{font-size:14px}
+.tryit{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tryit button{min-height:34px;font-size:13px;margin:2px 4px 2px 0}
+.chapter{counter-reset:fig tab}
+footer{max-width:780px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
+</style>
+<main class="chapter" id="chapter">
+  <h1 style="margin-top:10px">{{TITLE}}</h1>
+  <p class="sub ui">{{SUBTITLE}}. <a href="{{PDF}}">PDF</a>.</p>
+  <div class="abstract"><b>Abstract</b> <!--CHAPTER_ABSTRACT--></div>
+  <!--CHAPTER_TOC-->
+  <!--CHAPTER_BODY-->
+</main>
+<footer>Second-order pricing teaching series, Version 8.10. The numbers are those of the paper's tables, rebuilt from its run files; the chapter's source is <code>teaching/chapter/</code>.</footer>
+<script>
+{
+const DATA = /*RAS_DATA*/null;
+const NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(svg, tag, at, txt) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; }
+const COL = {"--blue":"#1f4e9c","--teal":"#01665e","--purple":"#6a51a3","--ink":"#1a1a1a","--rust":"#c0571b","--grey":"#7f7f7f"};
+const STY = {"No merging":["--blue","",3,"none"], "Flow constraints exact, volume in bands of 32":["--teal","",1.6,"square"],
+  "Value cells, eps half the gap":["--teal","6 3",1.6,"cross"], "All constraints in bands of 4":["--purple","",1.6,"tri"],
+  "Flow constraints merged whole":["--purple","6 3",1.6,"circle"], "All constraints in bands of 8":["--ink","2 3",1.6,"diamond"]};
+function mark(svg, x, y, kind, col, open) {
+  const f = open ? "var(--panel)" : col;
+  if (kind === "square") el(svg, "rect", {x:x-3.5, y:y-3.5, width:7, height:7, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "tri") el(svg, "path", {d:`M${x},${y-4.5}L${x+4.5},${y+3.5}L${x-4.5},${y+3.5}Z`, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "diamond") el(svg, "path", {d:`M${x},${y-4.5}L${x+4.5},${y}L${x},${y+4.5}L${x-4.5},${y}Z`, fill:f, stroke:col, "stroke-width":1.3});
+  else if (kind === "cross") el(svg, "path", {d:`M${x-3.5},${y-3.5}L${x+3.5},${y+3.5}M${x-3.5},${y+3.5}L${x+3.5},${y-3.5}`, stroke:col, "stroke-width":1.6});
+  else if (kind !== "none") el(svg, "circle", {cx:x, cy:y, r:3.8, fill:f, stroke:col, "stroke-width":1.3});
+}
+function axes(svg, X0, X1, Y0, Y1, xmax, xlab) {
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  const sx = t => X0 + (X1 - X0) * t / xmax, sy = v => Y0 - (Y0 - Y1) * v / 100;
+  for (let t = 0; t <= xmax + 1e-9; t += 0.5) el(svg, "text", {x:sx(t), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, t);
+  for (const v of [0, 50, 100]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v + "%");
+  el(svg, "text", {x:X1, y:Y0 + 28, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, xlab);
+  return [sx, sy];
+}
+function drawLine() {
+  const svg = $("line"); svg.innerHTML = "";
+  const X = {a:40, b:150, c:260, d:370}, Y = 150;
+  const flows = [["a","b",22],["a","c",52],["a","d",92],["b","c",22],["b","d",52],["c","d",22]];
+  const lab = {"a-b":[95,128],"a-c":[95,104],"a-d":[205,62],"b-c":[205,128],"b-d":[300,104],"c-d":[315,128]};
+  flows.forEach(([o, d, h]) => { const x1 = X[o], x2 = X[d], hl = d === "c" && (o === "a" || o === "b");
+    el(svg, "path", {d:`M${x1},${Y - 14}C${x1},${Y - 14 - h * 1.33} ${x2},${Y - 14 - h * 1.33} ${x2},${Y - 14}`, fill:"none",
+      stroke: hl ? css("--ink") : css("--mute"), "stroke-width": hl ? 2.2 : 1, opacity: hl ? 1 : 0.55});
+    const [lx, ly] = lab[o + "-" + d];
+    el(svg, "text", {x:lx, y:ly, "font-size":13, "text-anchor":"middle", fill: hl ? css("--ink") : css("--mute"), "font-weight": hl ? 600 : 400}, o + "→" + d); });
+  el(svg, "line", {x1:26, y1:Y, x2:384, y2:Y, stroke:css("--ink"), "stroke-width":1.5});
+  for (const k in X) { el(svg, "rect", {x:X[k] - 15, y:Y - 15, width:30, height:30, rx:4, fill: k === "b" ? "#dce6f2" : "#ffffff", stroke:css("--ink")});
+    el(svg, "text", {x:X[k], y:Y + 5, "font-size":15, "text-anchor":"middle", fill:"#1a1a1a"}, k); }
+  el(svg, "text", {x:20, y:Y + 42, "font-size":13, fill:css("--ink"), "font-weight":600}, "Pair costs at yard b (K, units of ρ):");
+  [["yard b forms b→c, flow a→c rides it", "−29ρ", "--blue"], ["yard b forms b→c, flow b→c rides it", "−43ρ", "--blue"],
+   ["flows a→c and b→c share a row", "+12ρ", "--rust"]].forEach(([s, v, c], i) => {
+    el(svg, "text", {x:20, y:Y + 64 + 20 * i, "font-size":13, fill:css("--ink")}, s);
+    el(svg, "text", {x:384, y:Y + 64 + 20 * i, "font-size":13, "text-anchor":"end", fill:COL[c], "font-weight":600}, v); });
+}
+function drawEnv(th) {
+  const svg = $("env"); svg.innerHTML = "";
+  const [sx, sy] = axes(svg, 44, 405, 238, 16, 2, "penalty ρ / ρ*");
+  const E = DATA.env;
+  el(svg, "line", {x1:sx(0), y1:sy(100), x2:sx(2), y2:sy(100), stroke:COL["--rust"], "stroke-dasharray":"6 3", "stroke-width":1.2});
+  const rd = [];
+  for (const name in STY) { const r = E.rules[name]; if (!r) continue; const ths = r.theta || E.theta; const [c, dash, w, mk] = STY[name];
+    el(svg, "polyline", {points:ths.map((t, i) => sx(t) + "," + sy(r.closed[i])).join(" "), fill:"none", stroke:COL[c], "stroke-width":w, "stroke-dasharray":dash});
+    ths.forEach((t, i) => { if (i % 4 === 0) mark(svg, sx(t), sy(r.closed[i]), mk, COL[c], false); });
+    let best = 0; ths.forEach((t, i) => { if (t <= th + 1e-9) best = i; });
+    rd.push(`<span style="color:${COL[c]}">${name.replace("Value cells, eps half the gap", "value cells, ε half the gap")}: ${ths[best] <= th + 1e-9 ? Math.round(r.closed[best]) + "%" : "–"}</span>`); }
+  el(svg, "line", {x1:sx(Math.min(th, 2)), y1:238, x2:sx(Math.min(th, 2)), y2:16, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  $("envread").innerHTML = `At ρ/ρ* = ${th}: ` + rd.join("");
+}
+function drawReg(th) {
+  const svg = $("reg"); svg.innerHTML = "";
+  const [sx, sy] = axes(svg, 44, 405, 238, 16, 1.5, "penalty ρ / ρ*");
+  const S = DATA.regions;
+  const STYR = {"Alabama and Georgia":["--blue","","square"], "Georgia and NE Florida":["--blue","5 2","diamond"],
+    "Southeast":["--rust","5 2","tri"], "Northeast":["--ink","","circle"], "Central North":["--teal","","square"],
+    "East":["--purple","","tri"], "East and Central":["--ink","2 3","diamond"]};
+  const rd = [];
+  S.forEach(s => { const [cv, dash, mk] = STYR[s.name] || ["--grey", "", "circle"], c = COL[cv], pts = s.points.filter(p => p[0] <= 1.5);
+    el(svg, "polyline", {points:pts.map(p => sx(p[0]) + "," + sy(p[1])).join(" "), fill:"none", stroke:c, "stroke-width":1.5, "stroke-dasharray":dash});
+    pts.slice(1).forEach(p => mark(svg, sx(p[0]), sy(p[1]), mk, c, p[2]));
+    const m = pts.filter(p => p[0] <= th + 1e-9 && !p[2]).pop();
+    rd.push(`<span style="color:${c}">${s.name}: ${m ? Math.round(m[1]) + "% at " + m[0] : "–"}</span>`); });
+  el(svg, "line", {x1:sx(Math.min(th, 1.5)), y1:238, x2:sx(Math.min(th, 1.5)), y2:16, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  $("regread").innerHTML = `Last run at or below ${th}: ` + rd.join("");
+}
+function draw() { const th = +$("th").value; $("thv").textContent = th; drawLine(); drawEnv(th); drawReg(th);
+  $("thnote").innerHTML = th < 0.5 ? "Below half the threshold, value cells stay at the LP bound." : th >= 1 ? "From the threshold the exact bound is z<sub>IP</sub>; merged bounds may stay below." : ""; }
+$("th").addEventListener("input", draw);
+draw();
+}
+</script>
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+{
+document.querySelectorAll(".chapter table").forEach(t => { const w = document.createElement("div"); w.className = "tbl"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+if (window.renderMathInElement) renderMathInElement(document.querySelector(".chapter"), {delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false});
+}
+</script>
+</body>
+</html>

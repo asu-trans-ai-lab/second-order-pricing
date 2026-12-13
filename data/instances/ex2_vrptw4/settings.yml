@@ -1,0 +1,4 @@
+depot: o
+sink: d
+capacity: 5
+max_vehicles: 4

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second-Order Pricing Explainer</title>
+<meta name="claude:search" content="An interactive explainer and teaching chapter for second-order pricing in branch-and-price, built on the time constrained shortest path problem of the book Branch-and-Price. The reader moves a price and a penalty and watches nine paths on a network, their augmented costs as bars, and the bound climb from 7 to 13. Below it, a textbook-style chapter with illustrations, notes, propositions and exercises. Linked views in the manner of a model explainer.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* VOICE: a textbook's worked example made live; calm, exact, academic.
+   IDEA: the book's TCSPP network as a machine: columns -> priced and squared costs -> the bound, linked like a model explainer.
+   PICTURE: three linked panels (network, cost bars, bound curves) driven by two sliders and a six-step tour.
+   COLOUR and TYPE: white ground, ink text; bound colours of the paper: z_AU blue solid, z_IP rust dashed, z_LP grey dash-dot. Source Serif 4 for reading, Inter for controls.
+   LAYOUT: tool first under a modest title, then the chapter; panels stack below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f6f7f9,#1a2027);--ink:light-dark(#1a1a1a,#e8eaed);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#d9dde2,#2f3740);--blue:light-dark(#1f4e9c,#7aa5e8);--rust:light-dark(#c0571b,#ec8a52);--grey:light-dark(#7f7f7f,#9aa0a6);--fill:light-dark(#d9dce1,#3a424c);--fill2:light-dark(#a9afb8,#58616c);--sq:light-dark(#9db7e3,#3e5f94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+.ui,button,input,label,.chip,.readout,svg text{font-family:Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px max(4vw,16px) 8px;max-width:1360px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
+.top h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0;font-weight:600;text-wrap:balance}
+.top p{margin:0;color:var(--mute);font-size:15px}
+.top nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+</style>
+<header class="top">
+  <h1>Second-order pricing on a constrained shortest path</h1>
+  <p class="ui">Price the time limit, square its residual, and watch the bound go from 7 to 13.</p>
+  <nav class="ui"><a href="#chapter">Chapter 1</a><a href="chapter2.html">Chapter 2</a><a href="chapter3.html">Chapter 3 and the RAS data</a><a href="{{PDF}}">Chapter (PDF)</a><a href="SOP_V8.10_Manuscript.pdf">Paper (PDF)</a><a href="tcspp_numbers.json">Numbers</a></nav>
+</header>
+
+<style>
+.tool{max-width:1360px;margin:0 auto;padding:6px max(4vw,16px) 18px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.slider{display:grid;grid-template-columns:auto minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.slider b{font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:12px 2px 4px}
+.big{font-size:clamp(28px,3vw,40px);font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{font-size:13px;padding:3px 10px;border-radius:20px;border:1px solid var(--line)}
+.chip.cert{border-color:var(--blue);color:var(--blue)}.chip.tie{border-color:var(--rust);color:var(--rust)}
+.sub{font-size:14px;color:var(--mute)}
+.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:8px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative}
+.pn h2{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
+.pn h2 span{color:var(--mute);font-weight:400}
+.pn svg{display:block;width:100%;height:auto}
+.pn .arrow{position:absolute;right:-13px;top:46%;font:600 18px Inter,sans-serif;color:var(--mute);z-index:2}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chips button{min-height:32px;font-size:12.5px;padding:3px 8px;font-variant-numeric:tabular-nums}
+.chips button.min{border-color:var(--blue);color:var(--blue);font-weight:600}
+.chips button.hov{background:var(--ink);color:var(--bg)}
+.tour{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.tour button{text-align:left;min-height:52px;line-height:1.25}
+.tour button.on,#limits button.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.tour small{display:block;color:var(--mute);font-size:12px}
+.say{margin:10px 2px 0;font-size:17px;min-height:3.2em;max-width:980px}
+.legend{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+@media(max-width:1000px){.panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pn.c3{grid-column:1/-1}.pn .arrow{display:none}}
+@media(max-width:700px){.bar{grid-template-columns:minmax(0,1fr)}.panels{grid-template-columns:minmax(0,1fr)}.tour{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="tool ui" aria-label="Interactive explainer">
+  <div class="bar">
+    <label class="slider">price μ <input id="mu" type="range" min="0" max="5" step="0.01" value="2"><b id="muv">2</b></label>
+    <label class="slider">penalty ρ <input id="rho" type="range" min="0" max="12" step="0.01" value="0"><b id="rhov">0</b></label>
+    <div class="btns" id="limits">
+      <button data-t="14" class="on" title="the limit of the Branch-and-Price book">limit 14 (book)</button>
+      <button data-t="10" title="the limit of Ahuja, Magnanti and Orlin">limit 10 (AMO)</button>
+    </div>
+    <div class="btns">
+      <button data-mu="2" data-rho="" title="the LP price">μ = 2</button>
+      <button data-mu="" data-rho="6" title="the threshold at μ = 2">ρ = 6</button>
+      <button data-mu="2" data-rho="8.08" title="from the incumbent 15">ρ = 8.08</button>
+      <button id="play" title="raise ρ from 0">Play ρ</button>
+    </div>
+  </div>
+  <div class="readout">
+    <span>z<sub>AU</sub>(ρ, μ) =</span><span class="big" id="zval">7</span>
+    <span class="chip" id="status"></span>
+    <span class="sub" id="detail"></span>
+  </div>
+
+  <div class="panels">
+    <div class="pn c1"><h2>Columns <span id="limtxt">9 paths from 1 to 6, limit 14</span></h2>
+      <svg id="net" viewBox="0 0 400 230" role="img" aria-label="The network with arc costs and times"></svg>
+      <div class="chips" id="chips"></div>
+      <div class="legend">Each arc: (cost, time). Blue: the path that attains the bound. Hover a path to follow it across the panels.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+    </div>
+    <div class="pn c2"><h2>Price and square <span>cost + μr + ρr², best slack</span></h2>
+      <svg id="bars" viewBox="0 0 470 330" role="img" aria-label="Each path's augmented cost as a bar"></svg>
+      <div class="legend">Grey: the path's cost. Dark grey: the price charge μr, or a hatched credit when the path is early. Light blue: the square ρr². r is the residual after the best integer slack.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+    </div>
+    <div class="pn c3"><h2>The bound <span>least bar = z<sub>AU</sub></span></h2>
+      <svg id="lr" viewBox="0 0 400 166" role="img" aria-label="The Lagrangian bound against the price"></svg>
+      <svg id="au" viewBox="0 0 400 190" role="img" aria-label="The augmented bound against the penalty"></svg>
+    </div>
+  </div>
+
+  <div class="tour" id="tour"></div>
+  <p class="say" id="say"></p>
+</section>
+
+<style>
+.chapter{max-width:780px;margin:0 auto;padding:30px max(5vw,16px) 70px;border-top:1px solid var(--line)}
+.chapter h1{font-size:28px;line-height:1.15;margin:46px 0 12px;font-weight:600}
+.chapter h1 .header-section-number{color:var(--blue);margin-right:10px}
+.chapter .abstract{font-size:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:8px 0 20px}
+.chapter .abstract b{font-family:Inter,sans-serif;font-size:14px}
+.chapter nav#TOC ul{list-style:none;padding:0;columns:2;font-size:15px;font-family:Inter,sans-serif}
+.chapter nav#TOC a{text-decoration:none}
+.ihead{margin:26px 0 6px}.ihead em{color:var(--ink)}
+.illustration,.example{border-left:3px solid var(--line);padding-left:16px;margin:10px 0 18px}
+.note{font-size:16px}
+.prop{margin:16px 0}.prop p{font-style:italic}.prop strong{font-style:normal}
+.proof .qed{float:right}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:2px 0 6px;margin:18px 0;font-size:16px}
+.algohead{font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.exhead{color:var(--blue);margin:20px 0 4px;font-family:Inter,sans-serif;font-size:15px}
+.acrohead{font-family:Inter,sans-serif;font-weight:600;font-size:14px;margin:0}
+.chapter figure{margin:22px 0;text-align:center;counter-increment:fig}
+.chapter figure img{max-width:100%;height:auto;background:#fff;border-radius:4px}
+.chapter figcaption{font-size:14.5px;text-align:left;color:var(--mute);margin-top:6px}
+.chapter figcaption::before{content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+.chapter table{border-collapse:collapse;margin:14px 0;font-size:14.5px;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;width:100%}
+.chapter .tbl{overflow-x:auto}
+.chapter th,.chapter td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.chapter thead th{border-bottom:1.5px solid var(--ink)}
+.chapter caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding-bottom:4px;counter-increment:tab;white-space:normal}
+.chapter caption::before{content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.chapter .math.display{display:block;overflow-x:auto;overflow-y:hidden}
+.chapter code{font-size:14px}
+.tryit{font-family:Inter,sans-serif;font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.tryit button{min-height:34px;font-size:13px;margin:2px 4px 2px 0}
+.chapter{counter-reset:fig tab}
+footer{max-width:780px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
+</style>
+<main class="chapter" id="chapter">
+  <h1 style="margin-top:10px">Chapter 1. Second-Order Pricing on a Constrained Shortest Path</h1>
+  <p class="sub ui">Chapter 1 of a teaching series. The constrained shortest path of Ahuja, Magnanti and Orlin (1993, Chapter 16) and the TCSPP of <i>Branch-and-Price</i> (Desrosiers, Lübbecke, Desaulniers and Gauthier 2026, Chapters 6 and 7). Version 8.10, December 10, 2026. <a href="{{PDF}}">PDF</a>.</p>
+  <div class="abstract"><b>Abstract</b> <!--CHAPTER_ABSTRACT--></div>
+  <!--CHAPTER_TOC-->
+  <!--CHAPTER_BODY-->
+</main>
+<footer>The network and the numbering of paths are those of Desrosiers et al. (2026), Figure 6.2. Every number on this page is printed by <code>teaching/chapter/tcspp.py</code> and checked when the page is built by <code>teaching/chapter/build_chapter.py</code>.</footer>
+
+<script src="katex/katex.min.js"></script>
+<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+{
+const NS = "http://www.w3.org/2000/svg"; let T = 14, ZIP = 13, ZLP = 7;
+// arc (i,j): [cost, time], book Figure 6.2
+const ARCS = {"1-2":[1,10],"1-3":[10,3],"2-4":[1,1],"2-5":[2,3],"3-2":[1,2],"3-4":[5,7],"3-5":[12,3],"4-5":[10,1],"4-6":[1,7],"5-6":[2,2]};
+const POS = {1:[34,115],2:[136,45],3:[136,185],4:[272,45],5:[272,185],6:[368,115]};
+const NAMES = ["1246","1256","12456","13246","13256","132456","1346","13456","1356"];
+const NICK = {"1246":"L′","1256":"L","13246":"O","13256":"E"};
+const PATHS = NAMES.map(p => { const a = [...p].map((_, i) => i ? p[i-1] + "-" + p[i] : null).slice(1);
+  return {p, arcs:a, c:a.reduce((s, k) => s + ARCS[k][0], 0), t:a.reduce((s, k) => s + ARCS[k][1], 0)}; });
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function best(c, t, mu, rho) {               // least c + mu r + rho r^2 over r = t - 14 + s, integer s >= 0; ties to |r| least
+  let bv = Infinity, br = 0;
+  for (let s = 0; s <= 40; s++) { const r = t - T + s, v = c + mu * r + rho * r * r;
+    if (v < bv - 1e-9 || (Math.abs(v - bv) <= 1e-9 && Math.abs(r) < Math.abs(br))) { bv = v; br = r; } }
+  return [bv, br];
+}
+const zlr = mu => Math.min(...PATHS.map(q => q.c + mu * (q.t - T)));
+const zau = (mu, rho) => Math.min(...PATHS.map(q => best(q.c, q.t, mu, rho)[0]));
+function leastRho(mu) {                       // least rho with z_AU = 13: every choice with r != 0 must cost >= 13
+  let need = 0;
+  for (const q of PATHS) for (let s = 0; s <= 40; s++) { const r = q.t - T + s;
+    if (r !== 0 && q.c + mu * r < ZIP) need = Math.max(need, (ZIP - q.c - mu * r) / (r * r)); }
+  return need;
+}
+// the chapter's numbers (Tables 1-3 and Illustration 7), checked here as in tcspp.py
+console.assert(PATHS.map(q => q.c + "," + q.t).join(" ") === "3,18 5,15 14,14 13,13 15,10 24,9 16,17 27,13 24,8", "paths");
+console.assert([0,1,2].map(zlr).join() === "3,6,7" && [2,4,6].map(r => zau(2, r)).join() === "9,11,13", "bounds");
+console.assert(Math.abs(zau(2, 8.08) - 13) < 1e-9 && Math.abs(leastRho(4) - 4) < 1e-9 && Math.abs(leastRho(0) - 8) < 1e-9, "thresholds");
+
+let MU = 2, RHO = 0, HOV = null;
+function setLimit(t) {                        // 14: Branch-and-Price; 10: Ahuja, Magnanti and Orlin
+  T = t; ZIP = Math.min(...PATHS.filter(q => q.t <= T).map(q => q.c));
+  ZLP = -Infinity; for (let i = 0; i <= 1000; i++) ZLP = Math.max(ZLP, zlr(i / 100));
+  ZLP = Math.round(ZLP * 1e6) / 1e6;
+  document.querySelectorAll("#limits button").forEach(b => b.classList.toggle("on", +b.dataset.t === T));
+  $("limtxt").textContent = `9 paths from 1 to 6, limit ${T}`;
+}
+const $ = id => document.getElementById(id);
+function el(svg, tag, at, txt) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; }
+const SUB = t => `<tspan baseline-shift="sub" font-size="8.5">${t}</tspan>`;
+function tx(svg, x, y, html, at) { const e = el(svg, "text", {x, y, ...at}); e.innerHTML = html; return e; }
+const fmt = x => (Math.abs(x - Math.round(x)) < 0.005 ? Math.round(x) : x.toFixed(2)).toString();
+
+function state() {
+  const rows = PATHS.map(q => { const [v, r] = best(q.c, q.t, MU, RHO); return {...q, v, r}; });
+  const z = Math.min(...rows.map(x => x.v));
+  const mins = rows.filter(x => x.v <= z + 1e-9);
+  return {rows, z, mins, zl: zlr(MU)};
+}
+
+function drawNet(S) {
+  const svg = $("net"); svg.innerHTML = "";
+  el(svg, "defs", {}).innerHTML = `<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--grey')}"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--blue')}"/></marker>
+    <marker id="ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${css('--ink')}"/></marker>`;
+  const minArcs = new Set(S.mins.flatMap(m => m.arcs)), hovArcs = new Set(HOV ? PATHS.find(q => q.p === HOV).arcs : []);
+  const LOFF = {"1-2":[-14,-8],"1-3":[-14,10],"2-4":[0,-10],"2-5":[-26,18],"3-2":[-22,0],"3-4":[-30,-16],"3-5":[0,14],"4-5":[24,0],"4-6":[16,-8],"5-6":[16,10]};
+  for (const k in ARCS) {
+    const [i, j] = k.split("-"), [x1, y1] = POS[i], [x2, y2] = POS[j];
+    const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    const onM = minArcs.has(k), onH = hovArcs.has(k);
+    el(svg, "line", {x1:x1 + ux*15, y1:y1 + uy*15, x2:x2 - ux*16, y2:y2 - uy*16, stroke: onH ? css("--ink") : onM ? css("--blue") : css("--grey"),
+      "stroke-width": onH ? 3.4 : onM ? 4 : 1.2, "marker-end": onH ? "url(#ahk)" : onM ? "url(#ahb)" : "url(#ah)", opacity: (onM || onH) ? 1 : 0.8});
+    const [ox, oy] = LOFF[k] || [0, 0];
+    el(svg, "text", {x:(x1 + x2)/2 + ox, y:(y1 + y2)/2 + oy + 4, "font-size":11, "text-anchor":"middle", fill: onM ? css("--blue") : css("--mute")}, `(${ARCS[k].join(", ")})`);
+  }
+  for (const n in POS) { const [x, y] = POS[n];
+    el(svg, "circle", {cx:x, cy:y, r:14, fill:css("--bg"), stroke:css("--ink"), "stroke-width": (n === "1" || n === "6") ? 2.2 : 1});
+    el(svg, "text", {x, y:y + 5, "font-size":14, "text-anchor":"middle", fill:css("--ink")}, n); }
+  const ch = $("chips"); ch.innerHTML = "";
+  for (const q of S.rows) { const b = document.createElement("button");
+    b.textContent = `${q.p}${NICK[q.p] ? " " + NICK[q.p] : ""} · ${q.c}, ${q.t}`;
+    b.className = (S.mins.some(m => m.p === q.p) ? "min " : "") + (HOV === q.p ? "hov" : "");
+    b.onmouseenter = b.onfocus = () => { HOV = q.p; draw(); }; b.onmouseleave = b.onblur = () => { HOV = null; draw(); };
+    b.onclick = () => { HOV = HOV === q.p ? null : q.p; draw(); };
+    ch.appendChild(b); }
+}
+
+function drawBars(S) {
+  const svg = $("bars"); svg.innerHTML = "";
+  const X0 = 92, X1 = 418, XMAX = 30, top = 22, rh = 30, sx = v => X0 + (X1 - X0) * Math.max(-2, Math.min(v, XMAX)) / XMAX;
+  el(svg, "defs", {}).innerHTML = `<pattern id="hat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="${css('--fill2')}" stroke-width="2"/></pattern>`;
+  for (let v = 0; v <= XMAX; v += 5) { el(svg, "line", {x1:sx(v), y1:top - 4, x2:sx(v), y2:top + rh*9, stroke:css("--line")});
+    el(svg, "text", {x:sx(v), y:top + rh*9 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, v); }
+  el(svg, "text", {x:(X0 + X1)/2, y:top + rh*9 + 30, "font-size":12, "text-anchor":"middle", fill:css("--mute")}, "augmented cost c + μr + ρr²");
+  S.rows.forEach((q, i) => {
+    const y = top + i * rh, isMin = S.mins.some(m => m.p === q.p), dim = HOV && HOV !== q.p;
+    const g = el(svg, "g", {opacity: dim ? 0.35 : 1}); const add = (t, a, x) => el(g, t, a, x);
+    add("text", {x:4, y:y + 17, "font-size":12, fill: isMin ? css("--blue") : css("--ink"), "font-weight": isMin ? 600 : 400}, q.p + (NICK[q.p] ? " " + NICK[q.p] : ""));
+    const pc = MU * q.r, sq = RHO * q.r * q.r, a = q.c, b = q.c + pc, e = b + sq;
+    add("rect", {x:sx(0), y:y + 5, width:Math.max(0, sx(a) - sx(0)), height:16, fill:css("--fill")});
+    if (pc > 0) add("rect", {x:sx(a), y:y + 5, width:Math.max(0, sx(b) - sx(a)), height:16, fill:css("--fill2")});
+    if (pc < 0) add("rect", {x:sx(b), y:y + 5, width:Math.max(0, sx(a) - sx(b)), height:16, fill:"url(#hat)"});
+    if (sq > 0) add("rect", {x:sx(b), y:y + 5, width:Math.max(0, sx(e) - sx(b)), height:16, fill:css("--sq")});
+    add("line", {x1:sx(e), y1:y + 2, x2:sx(e), y2:y + 24, stroke: isMin ? css("--blue") : css("--ink"), "stroke-width": isMin ? 3 : 1.5});
+    const over = e > XMAX;
+    add("text", {x: over ? X1 + 3 : sx(Math.max(a, e)) + 5, y:y + 17, "font-size":11.5, fill: isMin ? css("--blue") : css("--mute"),
+      "font-weight": isMin ? 600 : 400}, (over ? "→" : "") + fmt(q.v) + (q.r && !over ? `  r = ${q.r}` : ""));
+    if (isMin) add("rect", {x:1, y:y + 1, width:466, height:rh - 2, fill:"none", stroke:css("--blue"), "stroke-width":1, rx:4});
+  });
+  const vline = (v, col, dash, w, lab) => { el(svg, "line", {x1:sx(v), y1:top - 6, x2:sx(v), y2:top + rh*9, stroke:col, "stroke-width":w, "stroke-dasharray":dash});
+    if (lab) tx(svg, sx(v) + 3, top - 9, lab, {"font-size":11, fill:col}); };
+  vline(ZLP, css("--grey"), "7 3 2 3", 1.4, ZLP < ZIP - 1e-9 ? `z${SUB("LP")} = ${fmt(ZLP)}` : ""); vline(ZIP, css("--rust"), "6 3", 1.4, `z${SUB("IP")} = ${fmt(ZIP)}`);
+  vline(S.z, css("--blue"), "", 2.2, "", 0);
+}
+
+function drawLR(S) {
+  const svg = $("lr"); svg.innerHTML = "";
+  const X0 = 40, X1 = 388, Y0 = 132, Y1 = 26, ymin = -8, ymax = 16, sx = m => X0 + (X1 - X0) * m / 5, sy = v => Y0 - (Y0 - Y1) * (Math.max(ymin, Math.min(ymax, v)) - ymin) / (ymax - ymin);
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  for (let m = 0; m <= 5; m++) el(svg, "text", {x:sx(m), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, m);
+  for (const v of [...new Set([-5, 0, ZLP, ZIP])]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v);
+  el(svg, "text", {x:X1, y:Y0 + 28, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, "price μ");
+  const clip = "M" + [X0, Y1, X1, Y1, X1, Y0, X0, Y0].join(" ");
+  for (const q of PATHS) { const hl = HOV === q.p;
+    el(svg, "line", {x1:sx(0), y1:sy(q.c), x2:sx(5), y2:sy(q.c + 5*(q.t - T)), stroke: hl ? css("--ink") : css("--line"), "stroke-width": hl ? 2 : 1}); }
+  el(svg, "line", {x1:X0, y1:sy(ZIP), x2:X1, y2:sy(ZIP), stroke:css("--rust"), "stroke-width":1.4, "stroke-dasharray":"6 3"});
+  const pts = []; for (let i = 0; i <= 200; i++) { const m = 5*i/200; pts.push(sx(m) + "," + sy(zlr(m))); }
+  el(svg, "polyline", {points:pts.join(" "), fill:"none", stroke:css("--grey"), "stroke-width":2.4, "stroke-dasharray":"7 3 2 3"});
+  el(svg, "line", {x1:sx(MU), y1:Y0, x2:sx(MU), y2:Y1, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  el(svg, "circle", {cx:sx(MU), cy:sy(S.zl), r:4.5, fill:css("--grey")});
+  tx(svg, X0, 12, `z${SUB("LR")}(μ) = ${fmt(S.zl)}: the lower envelope of the 9 lines`, {"font-size":12, fill:css("--grey")});
+}
+
+function drawAU(S) {
+  const svg = $("au"); svg.innerHTML = "";
+  const X0 = 40, X1 = 388, Y0 = 152, Y1 = 26, RMAX = 12, ymin = Math.min(0, Math.floor(S.zl) - 1), ymax = 16;
+  const sx = r => X0 + (X1 - X0) * r / RMAX, sy = v => Y0 - (Y0 - Y1) * (Math.max(ymin, Math.min(ymax, v)) - ymin) / (ymax - ymin);
+  el(svg, "line", {x1:X0, y1:Y0, x2:X1, y2:Y0, stroke:css("--ink")}); el(svg, "line", {x1:X0, y1:Y0, x2:X0, y2:Y1, stroke:css("--ink")});
+  for (let r = 0; r <= RMAX; r += 2) el(svg, "text", {x:sx(r), y:Y0 + 14, "font-size":11, "text-anchor":"middle", fill:css("--mute")}, r);
+  for (const v of [...new Set([ymin, ZLP, ZIP])]) el(svg, "text", {x:X0 - 5, y:sy(v) + 4, "font-size":11, "text-anchor":"end", fill:css("--mute")}, v);
+  el(svg, "text", {x:X1, y:Y0 + 30, "font-size":11.5, "text-anchor":"end", fill:css("--mute")}, `penalty ρ at μ = ${fmt(MU)}`);
+  const grid = []; for (let i = 0; i <= 240; i++) grid.push(RMAX*i/240);
+  for (const q of PATHS) { const hl = HOV === q.p;
+    el(svg, "polyline", {points:grid.map(r => sx(r) + "," + sy(best(q.c, q.t, MU, r)[0])).join(" "), fill:"none", stroke: hl ? css("--ink") : css("--line"), "stroke-width": hl ? 2 : 1}); }
+  el(svg, "line", {x1:X0, y1:sy(ZIP), x2:X1, y2:sy(ZIP), stroke:css("--rust"), "stroke-width":1.4, "stroke-dasharray":"6 3"});
+  el(svg, "line", {x1:X0, y1:sy(S.zl), x2:X1, y2:sy(S.zl), stroke:css("--grey"), "stroke-width":1.4, "stroke-dasharray":"7 3 2 3"});
+  el(svg, "polyline", {points:grid.map(r => sx(r) + "," + sy(zau(MU, r))).join(" "), fill:"none", stroke:css("--blue"), "stroke-width":3});
+  const rs = ZIP - S.zl, rl = leastRho(MU);
+  if (rs > 1e-9 && rs <= RMAX) { el(svg, "line", {x1:sx(rs), y1:Y0, x2:sx(rs), y2:sy(ZIP), stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"1.5 3"});
+    el(svg, "text", {x:sx(rs) + 3, y:Y0 - 6, "font-size":11, fill:css("--ink")}, "ρ*"); }
+  el(svg, "line", {x1:sx(Math.min(RHO, RMAX)), y1:Y0, x2:sx(Math.min(RHO, RMAX)), y2:Y1, stroke:css("--ink"), "stroke-width":0.8, "stroke-dasharray":"2 3"});
+  el(svg, "circle", {cx:sx(Math.min(RHO, RMAX)), cy:sy(S.z), r:5, fill:css("--blue")});
+  tx(svg, X0, 12, `z${SUB("AU")}(ρ, μ) against ρ: reaches ${fmt(ZIP)} at ρ = ${fmt(rl)}`, {"font-size":12, fill:css("--blue")});
+}
+
+function readout(S) {
+  $("zval").textContent = fmt(S.z); $("muv").textContent = fmt(MU); $("rhov").textContent = fmt(RHO);
+  const st = $("status"), rs = ZIP - S.zl, gap = ZIP - S.zl;
+  const cert = S.mins.length === 1 && S.mins[0].r === 0, at13 = S.z >= ZIP - 1e-9;
+  if (ZIP - ZLP < 1e-9 && cert && RHO === 0) { st.className = "chip cert"; st.textContent = `no gap: the price alone certifies ${S.mins[0].p}`; }
+  else if (cert) { st.className = "chip cert"; st.textContent = `certificate: ${S.mins[0].p} has r = 0`; }
+  else if (at13) { st.className = "chip tie"; st.textContent = `tie at ${fmt(ZIP)}: ` + S.mins.map(m => `${m.p} (r = ${m.r})`).join(", "); }
+  else if (S.mins.every(m => m.r === 0)) { st.className = "chip cert"; st.textContent = `feasible minimizer ${S.mins[0].p}`; }
+  else { st.className = "chip"; st.textContent = `gap closed ${Math.max(0, Math.round(100*(S.z - S.zl)/gap))}%`; }
+  $("detail").innerHTML = `z<sub>LR</sub>(μ) = ${fmt(S.zl)} · ρ* = (${fmt(ZIP)} − ${fmt(S.zl)})/1² = ${fmt(rs)} · least ρ that reaches ${fmt(ZIP)}: ${fmt(leastRho(MU))} · the book's π<sub>7</sub> = ${fmt(-MU)}`;
+}
+
+function draw() { const S = state(); drawNet(S); drawBars(S); drawLR(S); drawAU(S); readout(S); }
+
+function set(mu, rho) { if (mu !== null && mu !== "" && mu !== undefined) MU = +mu; if (rho !== null && rho !== "" && rho !== undefined) RHO = +rho;
+  $("mu").value = MU; $("rho").value = RHO; draw(); }
+$("mu").addEventListener("input", e => { MU = +e.target.value; draw(); });
+$("rho").addEventListener("input", e => { RHO = +e.target.value; draw(); });
+document.querySelectorAll(".bar .btns button[data-mu]").forEach(b => b.addEventListener("click", () => set(b.dataset.mu, b.dataset.rho)));
+
+let anim = null;
+function animate(key, to, ms, done) {
+  cancelAnimationFrame(anim);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, from = key === "mu" ? MU : RHO, t0 = performance.now();
+  const step = now => { const f = reduce ? 1 : Math.min(1, (now - t0) / ms), v = from + (to - from) * f;
+    if (key === "mu") set(v, null); else set(null, v);
+    if (f < 1) anim = requestAnimationFrame(step); else { if (key === "mu") set(to, null); else set(null, to); if (done) done(); } };
+  anim = requestAnimationFrame(step);
+}
+document.querySelectorAll("#limits button").forEach(b => b.addEventListener("click", () => {
+  setLimit(+b.dataset.t); tour.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+  $("say").textContent = T === 10 ? "With the limit 10 of Ahuja, Magnanti and Orlin, the price alone is enough. For every μ between 2 and 4.5 the bound is 15; at μ = 3 the cheapest priced path is 13256 alone, which takes exactly 10 units, so it is optimal at 15. At μ = 2 it ties with 1256. Compare the limit 14 of the book." : "With the limit 14 of the book, the price stops at 7 and the optimum is 13.";
+  set(T === 10 ? 3 : 2, 0); }));
+$("play").addEventListener("click", () => { set(null, 0); animate("rho", 8.08, 3200); });
+
+const TOUR = [
+  {h:"The gap", s:"μ = 2, ρ = 0", mu:2, rho:0, say:"At the LP price μ = 2 the cheapest priced paths are 1256 and 13256, both at 7. The optimum 13246 costs 13. The LP mixes 0.8 of 1256 with 0.2 of 13256 and meets the limit on average."},
+  {h:"The price alone", s:"μ from 0 to 2", mu:2, rho:0, from:0, say:"Raising the price from 0 lifts the Lagrangian bound from 3 to 7 and no further: the lower envelope of the nine lines peaks at μ = 2. No price reaches 13."},
+  {h:"Square the residual", s:"ρ = 2", mu:2, rho:2, say:"With ρ = 2, 13256 takes its slack and costs 15. 1256 is one unit late and cannot: it pays 7 + 2 = 9. The bound is 9."},
+  {h:"The threshold", s:"ρ* = 6", mu:2, rho:6, say:"At ρ* = (13 − 7)/1² = 6, 1256 costs 7 + 6 = 13 and ties with 13246. A late path at the minimum proves nothing yet."},
+  {h:"A certificate", s:"ρ = 8.08 from UB = 15", mu:2, rho:8.08, say:"The book's incumbent 15 gives ρ = 1.01·(15 − 7) = 8.08. Only 13246 attains 13, with zero residual: it is optimal, at the root node, where the book's tree took five nodes."},
+  {h:"Off the LP price", s:"μ = 4, ρ = 4", mu:4, rho:4, say:"At μ = 4 the bound reaches 13 at ρ = 4, below ρ*(4) = 14: the threshold is a guarantee, and it is least at the LP price. The least penalty is set by 1256 here, ρ = 8 − μ."}];
+const tour = $("tour");
+TOUR.forEach((t, i) => { const b = document.createElement("button"); b.innerHTML = `${i + 1}. ${t.h}<small>${t.s}</small>`;
+  b.onclick = () => { if (T !== 14) setLimit(14); tour.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); $("say").textContent = t.say;
+    if (t.from !== undefined) { set(t.from, t.rho); animate("mu", t.mu, 1800); } else set(t.mu, t.rho); };
+  tour.appendChild(b); });
+
+document.querySelectorAll(".chapter button.set").forEach(b => b.addEventListener("click", () => {
+  set(b.dataset.mu, b.dataset.rho); document.querySelector(".tool").scrollIntoView({behavior:"smooth"}); }));
+document.querySelectorAll(".chapter table").forEach(t => { const w = document.createElement("div"); w.className = "tbl"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+tour.firstChild.click();
+if (window.renderMathInElement) renderMathInElement(document.querySelector(".chapter"), {delimiters:[{left:"\\[", right:"\\]", display:true}, {left:"\\(", right:"\\)", display:false}], throwOnError:false});
+}
+</script>
+</body>
+</html>
